@@ -15,16 +15,22 @@ import { barsMarkup, escapeHtml, formatNumber } from '../lib/render';
     </div>
 
     <div class="atlas-grid">
-      <div class="panel">
-        <h3>Cards by region</h3>
+      <div class="atlas-column">
+        <div class="atlas-head">
+          <span class="atlas-index">A</span>
+          <h3>Cards by region</h3>
+        </div>
         <div id="region-bars">
           <Fragment set:html={barsMarkup(demoRegions)} />
         </div>
         <p class="atlas-note">Preview data · Node: Region · edge: IN_REGION</p>
       </div>
 
-      <div class="panel">
-        <h3>Dominant keywords</h3>
+      <div class="atlas-column">
+        <div class="atlas-head">
+          <span class="atlas-index">B</span>
+          <h3>Dominant keywords</h3>
+        </div>
         <div class="keyword-cloud" id="keyword-cloud">
           {demoKeywords.map((row) => (
             <span class="cloud-chip">
