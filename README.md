@@ -29,11 +29,22 @@ API: http://localhost:8000/docs (setelah `docker compose up api`).
 
 ## Web UI (preview)
 
-UI ada di `web/` (Astro). Saat ini **belum terhubung ke graph**; ask panel
-memakai data preview lokal agar tampilan bisa didemokan tanpa Neo4j/API.
+UI ada di `web/` (Astro):
+
+- `/` — landing, architecture, ringkasan atlas, method
+- `/archive` — graph knowledge di kiri + chat oracle di kanan
+- `/atlas` — katalog 2.512 kartu dengan filter region/set/search
+
+Saat ini UI **belum terhubung ke Neo4j/API**. Graph, pencarian, dan jawaban
+dibangun dari katalog lokal `data/latest`; gambar memakai thumbnail WebP lokal
+dari `data/image`. Asset turunan **tidak di-commit** ke Git.
 
 ```bash
-docker compose up -d web
+# generate web/public/data/*.json + web/public/cards/*.webp dari data lokal
+python3 web/scripts/prepare-assets.py
+
+# build + jalankan
+make web
 # buka http://localhost:3000
 ```
 
@@ -42,11 +53,14 @@ Atau jalankan lokal:
 ```bash
 cd web
 npm install
+npm run prepare:assets
 npm run dev
 ```
 
-Detail: `web/src/components/` untuk section, `web/src/lib/demo.ts` untuk data preview,
-`web/src/styles/global.css` untuk palet dan tipografi. Tidak memakai JetBrains Mono.
+Detail: `web/src/pages/archive.astro`, `web/src/pages/atlas.astro`,
+`web/src/lib/catalog.ts`, `web/src/lib/archive-engine.ts`,
+`web/src/lib/graph.ts`, dan `web/src/styles/global.css` untuk palet/tipografi.
+Tidak memakai JetBrains Mono.
 
 ## Perintah Make
 

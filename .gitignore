@@ -13,6 +13,8 @@ data/.playwright-mcp/
 web/node_modules/
 web/dist/
 web/.astro/
+web/public/cards/
+web/public/data/
 neo4j/
 qdrant/
 qdrant-snapshots/

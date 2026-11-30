@@ -9,8 +9,8 @@ import { barsMarkup, escapeHtml, formatNumber } from '../lib/render';
       <p class="eyebrow">03 · The Atlas</p>
       <h2>A living map of the archive.</h2>
       <p>
-        Region distribution and keyword density across the current patch. These views
-        use the same shape of data that the graph exposes once the backend is connected.
+        Region distribution and keyword density across the current patch. This is the
+        summary view; the full 2.512-card catalog lives in the Atlas.
       </p>
     </div>
 
@@ -41,5 +41,27 @@ import { barsMarkup, escapeHtml, formatNumber } from '../lib/render';
         <p class="atlas-note">Preview data · Node: Keyword · edge: HAS_KEYWORD</p>
       </div>
     </div>
+
+    <a class="atlas-cta" href="/atlas">Open the full card atlas <span aria-hidden="true">→</span></a>
   </div>
 </section>
+
+<style>
+  .atlas-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 1.6rem;
+    padding-bottom: 0.15rem;
+    border-bottom: 1px solid rgba(200, 177, 138, 0.4);
+    color: var(--gold);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .atlas-cta:hover {
+    color: var(--parchment);
+  }
+</style>

@@ -1,0 +1,333 @@
+/* Full card atlas: filter bar + editorial table rows. */
+
+.atlas-page {
+  width: min(1500px, calc(100% - 2.5rem));
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vh, 3rem) 0 clamp(3rem, 7vh, 5rem);
+}
+
+.atlas-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr);
+  align-items: end;
+  gap: 2rem;
+  padding-bottom: 1.4rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.atlas-hero h1 {
+  margin-top: 0.4rem;
+  color: var(--parchment);
+  font-size: clamp(2.5rem, 5.5vw, 4.8rem);
+  letter-spacing: 0.03em;
+}
+
+.atlas-hero > p {
+  max-width: 520px;
+  justify-self: end;
+  color: var(--moon-dim);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.atlas-filters {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.atlas-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 280px;
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: rgba(4, 9, 11, 0.4);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.atlas-search:focus-within {
+  border-color: rgba(200, 177, 138, 0.55);
+  box-shadow: 0 0 0 3px rgba(200, 177, 138, 0.07);
+}
+
+.atlas-search svg {
+  width: 17px;
+  height: 17px;
+  margin-left: 0.8rem;
+  color: var(--mist);
+  flex: 0 0 auto;
+}
+
+.atlas-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.7rem 0.8rem 0.7rem 0.55rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--moon);
+  font-size: 0.84rem;
+}
+
+.atlas-search input::placeholder {
+  color: rgba(157, 180, 186, 0.55);
+}
+
+.atlas-select {
+  display: grid;
+  gap: 0.26rem;
+  flex: 0 1 210px;
+}
+
+.atlas-select > span {
+  color: var(--mist);
+  font-size: 0.54rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.atlas-select select {
+  width: 100%;
+  min-height: 2.55rem;
+  padding: 0.45rem 2rem 0.45rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  outline: 0;
+  background-color: rgba(4, 9, 11, 0.4);
+  color: var(--moon);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.atlas-select select:focus-visible {
+  border-color: rgba(200, 177, 138, 0.6);
+}
+
+.atlas-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.55rem;
+  padding: 0 0.15rem;
+  color: var(--silver-mist);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.atlas-toggle input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--gold);
+}
+
+.atlas-reset {
+  margin-left: auto;
+}
+
+.atlas-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.72rem 0;
+  color: var(--silver-mist);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.atlas-meta .muted {
+  color: var(--mist);
+  font-size: 0.6rem;
+}
+
+.atlas-active {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0 0 0.65rem;
+}
+
+.atlas-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.35rem 0.28rem 0.65rem;
+  border: 1px solid rgba(200, 177, 138, 0.4);
+  border-radius: 999px;
+  background: rgba(200, 177, 138, 0.08);
+  color: var(--gold);
+  font-size: 0.62rem;
+  letter-spacing: 0.05em;
+}
+
+.atlas-filter-chip button {
+  display: grid;
+  place-items: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(4, 9, 11, 0.4);
+  color: var(--silver-mist);
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.atlas-filter-chip button:hover {
+  color: var(--gold);
+}
+
+.atlas-table-head {
+  display: grid;
+  grid-template-columns: 58px minmax(150px, 0.95fr) 42px 64px minmax(180px, 1.65fr) minmax(120px, 0.72fr);
+  gap: 0.9rem;
+  align-items: center;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  color: var(--mist);
+  font-size: 0.54rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.atlas-head-center {
+  text-align: center;
+}
+
+.atlas-list {
+  scroll-margin-top: 90px;
+}
+
+.atlas-loading {
+  display: grid;
+  place-items: center;
+  gap: 0.8rem;
+  padding: 4rem 1rem;
+  color: var(--mist);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.atlas-loading .rune-spinner {
+  width: 30px;
+  height: 30px;
+  margin: 0;
+}
+
+.atlas-empty {
+  display: grid;
+  place-items: center;
+  gap: 0.4rem;
+  padding: 4rem 1rem;
+  text-align: center;
+}
+
+.atlas-empty h3 {
+  color: var(--parchment);
+}
+
+.atlas-empty p {
+  color: var(--mist);
+  font-size: 0.84rem;
+}
+
+.atlas-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.atlas-page-number {
+  color: var(--mist);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 1100px) {
+  .atlas-page {
+    width: calc(100% - 1.5rem);
+  }
+
+  .atlas-table-head {
+    display: none;
+  }
+
+  .atlas-hero {
+    grid-template-columns: 1fr;
+    gap: 0.8rem;
+  }
+
+  .atlas-hero > p {
+    justify-self: start;
+  }
+
+  .atlas-reset {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .atlas-page {
+    width: calc(100% - 1rem);
+    padding-top: 1.1rem;
+  }
+
+  .atlas-filters {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .atlas-search,
+  .atlas-select {
+    flex: 1 1 auto;
+  }
+
+  .atlas-select {
+    grid-template-columns: 4.2rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .atlas-select > span {
+    padding-top: 0.1rem;
+  }
+
+  .atlas-toggle {
+    min-height: auto;
+    padding: 0.25rem 0;
+  }
+
+  .atlas-meta {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .atlas-pagination {
+    gap: 0.6rem;
+  }
+
+  .atlas-pagination .btn {
+    padding-inline: 0.7rem;
+    font-size: 0.56rem;
+  }
+}

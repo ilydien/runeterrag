@@ -1,0 +1,318 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/cards.css';
+import '../styles/atlas.css';
+---
+
+<BaseLayout
+  title="Atlas — RuneTerraRAG"
+  description="Every Legends of Runeterra card in the RuneTerraRAG archive, with stats, regions, sets, keywords, and card text."
+>
+  <section class="atlas-page">
+    <header class="atlas-hero">
+      <div>
+        <p class="eyebrow">The Atlas</p>
+        <h1>Every card, one index.</h1>
+      </div>
+      <p>
+        Search the full 2.512-card archive by name, text, keyword, region, or set.
+        Images are local compressed thumbnails — no full art, no remote card CDN.
+      </p>
+    </header>
+
+    <form class="atlas-filters" id="atlas-filters" autocomplete="off">
+      <label class="atlas-search">
+        <span class="sr-only">Search cards</span>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.4"></circle>
+          <path d="M16 16l4 4" stroke="currentColor" stroke-width="1.4"></path>
+        </svg>
+        <input id="atlas-search" type="search" placeholder="Search name, code, text, keyword…" />
+      </label>
+
+      <label class="atlas-select">
+        <span>Region</span>
+        <select id="atlas-region">
+          <option value="">All regions</option>
+        </select>
+      </label>
+
+      <label class="atlas-select">
+        <span>Set</span>
+        <select id="atlas-set">
+          <option value="">All sets</option>
+        </select>
+      </label>
+
+      <label class="atlas-toggle">
+        <input id="atlas-collectible" type="checkbox" />
+        <span>Collectible only</span>
+      </label>
+
+      <button class="btn btn-ghost btn-small atlas-reset" id="atlas-reset" type="reset">Reset</button>
+    </form>
+
+    <div class="atlas-meta">
+      <span id="atlas-count">Loading local catalog…</span>
+      <span id="atlas-page-label" class="muted"></span>
+    </div>
+
+    <div class="atlas-active" id="atlas-active" hidden></div>
+
+    <div class="atlas-table-head" aria-hidden="true">
+      <span></span>
+      <span>Card</span>
+      <span class="atlas-head-center">Cost</span>
+      <span class="atlas-head-center">ATK / HP</span>
+      <span>Ability</span>
+      <span>Region / Keywords</span>
+    </div>
+
+    <div class="atlas-list" id="atlas-list" aria-live="polite"></div>
+    <div class="atlas-loading" id="atlas-loading">
+      <span class="rune-spinner"></span>
+      <span>Loading 2.512 cards from the local catalog…</span>
+    </div>
+
+    <nav class="atlas-pagination" id="atlas-pagination" aria-label="Atlas pages" hidden>
+      <button class="btn btn-ghost btn-small" id="atlas-prev" type="button">← Previous</button>
+      <span id="atlas-page" class="atlas-page-number">Page 1 / 1</span>
+      <button class="btn btn-ghost btn-small" id="atlas-next" type="button">Next →</button>
+    </nav>
+  </section>
+</BaseLayout>
+
+<script>
+  import {
+    escapeHtml,
+    filterCards,
+    formatNumber,
+    loadCatalog,
+    type Catalog,
+  } from '../lib/catalog';
+  import { cardRow, openCardDialog } from '../lib/card-row';
+
+  const PAGE_SIZE = 48;
+
+  const search = document.querySelector<HTMLInputElement>('#atlas-search');
+  const region = document.querySelector<HTMLSelectElement>('#atlas-region');
+  const set = document.querySelector<HTMLSelectElement>('#atlas-set');
+  const collectible = document.querySelector<HTMLInputElement>('#atlas-collectible');
+  const reset = document.querySelector<HTMLButtonElement>('#atlas-reset');
+  const count = document.querySelector<HTMLElement>('#atlas-count');
+  const pageLabel = document.querySelector<HTMLElement>('#atlas-page-label');
+  const list = document.querySelector<HTMLElement>('#atlas-list');
+  const loading = document.querySelector<HTMLElement>('#atlas-loading');
+  const active = document.querySelector<HTMLElement>('#atlas-active');
+  const pagination = document.querySelector<HTMLElement>('#atlas-pagination');
+  const pageNumber = document.querySelector<HTMLElement>('#atlas-page');
+  const prev = document.querySelector<HTMLButtonElement>('#atlas-prev');
+  const next = document.querySelector<HTMLButtonElement>('#atlas-next');
+
+  let catalog: Catalog | null = null;
+  let page = 1;
+  let searchTimer = 0;
+  let keyword = '';
+  let typeFilter = '';
+  let maxCost: number | null = null;
+
+  function fillSelects(data: Catalog): void {
+    if (region) {
+      for (const item of data.meta.regions) {
+        const option = document.createElement('option');
+        option.value = item.name;
+        option.textContent = item.abbreviation ? `${item.name} · ${item.abbreviation}` : item.name;
+        region.append(option);
+      }
+      if (data.cards.some((card) => !card.regions.length)) {
+        const neutral = document.createElement('option');
+        neutral.value = '__neutral';
+        neutral.textContent = 'Neutral';
+        region.append(neutral);
+      }
+    }
+
+    if (set) {
+      for (const item of data.meta.sets) {
+        const option = document.createElement('option');
+        option.value = item.code;
+        option.textContent = `${item.name} · ${item.code}`;
+        set.append(option);
+      }
+    }
+  }
+
+  function syncUrl(): void {
+    if (!search || !region || !set || !collectible) return;
+    const url = new URL(window.location.href);
+    const query = search.value.trim();
+    if (query) url.searchParams.set('q', query);
+    else url.searchParams.delete('q');
+    if (region.value) url.searchParams.set('region', region.value);
+    else url.searchParams.delete('region');
+    if (set.value) url.searchParams.set('set', set.value);
+    else url.searchParams.delete('set');
+    if (keyword) url.searchParams.set('keyword', keyword);
+    else url.searchParams.delete('keyword');
+    if (typeFilter) url.searchParams.set('type', typeFilter);
+    else url.searchParams.delete('type');
+    if (maxCost !== null) url.searchParams.set('costMax', String(maxCost));
+    else url.searchParams.delete('costMax');
+    if (collectible.checked) url.searchParams.set('collectible', '1');
+    else url.searchParams.delete('collectible');
+    if (page > 1) url.searchParams.set('page', String(page));
+    else url.searchParams.delete('page');
+    window.history.replaceState(null, '', url);
+  }
+
+  function renderActiveFilters(): void {
+    if (!active) return;
+    const chips: string[] = [];
+    const chip = (kind: string, label: string): string =>
+      `<span class="atlas-filter-chip">${escapeHtml(
+        label,
+      )}<button type="button" data-clear="${kind}" aria-label="Clear ${kind} filter">×</button></span>`;
+
+    if (keyword) chips.push(chip('keyword', `Keyword: ${keyword}`));
+    if (typeFilter) chips.push(chip('type', `Type: ${typeFilter}`));
+    if (maxCost !== null) chips.push(chip('cost', `Cost ≤ ${maxCost}`));
+
+    active.hidden = chips.length === 0;
+    active.innerHTML = chips.join('');
+  }
+
+  function render(): void {
+    if (!catalog || !list || !search || !region || !set || !collectible) return;
+    const cards = filterCards(catalog, {
+      q: search.value,
+      region: region.value,
+      set: set.value,
+      keyword,
+      type: typeFilter || undefined,
+      maxCost: maxCost ?? undefined,
+      collectible: collectible.checked,
+    });
+    const total = cards.length;
+    const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    page = Math.min(Math.max(1, page), pages);
+    const start = (page - 1) * PAGE_SIZE;
+    const slice = cards.slice(start, start + PAGE_SIZE);
+
+    if (loading) loading.hidden = true;
+    renderActiveFilters();
+    if (pagination) pagination.hidden = total === 0;
+    if (count) {
+      count.textContent = `${formatNumber(total)} ${total === 1 ? 'card' : 'cards'}${
+        slice.length ? ` · showing ${start + 1}–${start + slice.length}` : ''
+      }`;
+    }
+    if (pageLabel) pageLabel.textContent = `${formatNumber(catalog.meta.stats.cards)} total · ${formatNumber(
+      catalog.meta.stats.collectible,
+    )} collectible`;
+    if (pageNumber) pageNumber.textContent = `Page ${formatNumber(page)} / ${formatNumber(pages)}`;
+    if (prev) prev.disabled = page <= 1;
+    if (next) next.disabled = page >= pages;
+
+    if (slice.length) {
+      list.innerHTML = slice
+        .map((card) => cardRow(card, catalog as Catalog, { variant: 'atlas', lazy: true }))
+        .join('');
+    } else {
+      list.innerHTML = `<div class="atlas-empty"><h3>No cards matched.</h3><p>Try a broader search, or clear the region and set filters.</p></div>`;
+    }
+
+    syncUrl();
+  }
+
+  function resetPageAndRender(): void {
+    page = 1;
+    render();
+  }
+
+  function readUrlState(): void {
+    const params = new URLSearchParams(window.location.search);
+    if (search) search.value = params.get('q') || '';
+    if (region) region.value = params.get('region') || '';
+    if (set) set.value = params.get('set') || '';
+    keyword = params.get('keyword') || '';
+    typeFilter = params.get('type') || '';
+    const costParam = params.get('costMax');
+    const parsedCost = costParam === null ? null : Number(costParam);
+    maxCost = parsedCost !== null && Number.isFinite(parsedCost) ? parsedCost : null;
+    if (collectible) collectible.checked = params.get('collectible') === '1';
+    const requestedPage = Number(params.get('page') || '1');
+    page = Number.isFinite(requestedPage) && requestedPage > 0 ? Math.floor(requestedPage) : 1;
+  }
+
+  search?.addEventListener('input', () => {
+    keyword = '';
+    renderActiveFilters();
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(resetPageAndRender, 180);
+  });
+  region?.addEventListener('change', resetPageAndRender);
+  set?.addEventListener('change', resetPageAndRender);
+  collectible?.addEventListener('change', resetPageAndRender);
+
+  reset?.addEventListener('click', () => {
+    window.setTimeout(() => {
+      page = 1;
+      keyword = '';
+      typeFilter = '';
+      maxCost = null;
+      render();
+      search?.focus();
+    }, 0);
+  });
+
+  active?.addEventListener('click', (event) => {
+    const clear = (event.target as HTMLElement).closest<HTMLElement>('[data-clear]');
+    if (!clear) return;
+    if (clear.dataset.clear === 'keyword') keyword = '';
+    if (clear.dataset.clear === 'type') typeFilter = '';
+    if (clear.dataset.clear === 'cost') maxCost = null;
+    page = 1;
+    render();
+  });
+
+  prev?.addEventListener('click', () => {
+    if (page > 1) {
+      page -= 1;
+      render();
+      list?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+
+  next?.addEventListener('click', () => {
+    page += 1;
+    render();
+    list?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  list?.addEventListener('click', (event) => {
+    const row = (event.target as HTMLElement).closest<HTMLElement>('[data-code]');
+    if (!row || !catalog) return;
+    const card = catalog.byCode.get(row.dataset.code || '');
+    if (card) openCardDialog(card, catalog);
+  });
+
+  async function init(): Promise<void> {
+    try {
+      catalog = await loadCatalog();
+      fillSelects(catalog);
+      readUrlState();
+      if (loading) loading.hidden = true;
+      render();
+    } catch (error) {
+      if (loading) {
+        loading.innerHTML = `<h3>The atlas could not be opened.</h3><p>${String(
+          error instanceof Error ? error.message : error,
+        )}</p><p>Run <code>python3 web/scripts/prepare-assets.py</code>, then rebuild the web app.</p>`;
+        loading.hidden = false;
+      }
+      if (count) count.textContent = 'Catalog unavailable';
+    }
+  }
+
+  void init();
+</script>

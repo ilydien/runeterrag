@@ -7,12 +7,14 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "prepare:assets": "python3 scripts/prepare-assets.py",
     "astro": "astro"
   },
   "dependencies": {
     "@fontsource/cinzel": "^5.1.0",
     "@fontsource/cormorant-garamond": "^5.1.0",
     "@fontsource/manrope": "^5.1.0",
-    "astro": "^5.0.0"
+    "astro": "^5.0.0",
+    "cytoscape": "^3.35.0"
   }
 }
