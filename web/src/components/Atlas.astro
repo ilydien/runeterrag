@@ -1,0 +1,39 @@
+---
+import { demoKeywords, demoRegions } from '../lib/demo';
+import { barsMarkup, escapeHtml, formatNumber } from '../lib/render';
+---
+
+<section class="section" id="atlas">
+  <div class="shell">
+    <div class="section-head">
+      <p class="eyebrow">03 · The Atlas</p>
+      <h2>A living map of the archive.</h2>
+      <p>
+        Region distribution and keyword density across the current patch. These views
+        use the same shape of data that the graph exposes once the backend is connected.
+      </p>
+    </div>
+
+    <div class="atlas-grid">
+      <div class="panel">
+        <h3>Cards by region</h3>
+        <div id="region-bars">
+          <Fragment set:html={barsMarkup(demoRegions)} />
+        </div>
+        <p class="atlas-note">Preview data · Node: Region · edge: IN_REGION</p>
+      </div>
+
+      <div class="panel">
+        <h3>Dominant keywords</h3>
+        <div class="keyword-cloud" id="keyword-cloud">
+          {demoKeywords.map((row) => (
+            <span class="cloud-chip">
+              {row.key} <b>{formatNumber(row.count)}</b>
+            </span>
+          ))}
+        </div>
+        <p class="atlas-note">Preview data · Node: Keyword · edge: HAS_KEYWORD</p>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,49 @@
+---
+const steps = [
+  {
+    number: '01',
+    title: 'Link the entities',
+    body: 'Card names, keywords, regions, and mechanic terms are resolved to graph nodes. Duplicate names are disambiguated with cardCode.',
+  },
+  {
+    number: '02',
+    title: 'Route the intent',
+    body: 'Definition, filter, relation, aggregate, and semantic questions take different paths. The router decides whether exact graph traversal or vector search should lead.',
+  },
+  {
+    number: '03',
+    title: 'Retrieve the evidence',
+    body: 'Neo4j handles typed relations and multi-hop paths. Vector retrieval broadens the semantic field. Full-text search catches exact names and phrases.',
+  },
+  {
+    number: '04',
+    title: 'Answer with citations',
+    body: 'The answer is composed from retrieved context and always carries cardCode evidence. If the graph cannot support an answer, the system should say so.',
+  },
+];
+---
+
+<section class="section" id="method">
+  <div class="shell">
+    <div class="section-head">
+      <p class="eyebrow">04 · The Method</p>
+      <h2>Four passes from question to evidence.</h2>
+      <p>
+        Hybrid does not mean “throw everything at the LLM”. It means choosing the retrieval
+        path that can actually support the question.
+      </p>
+    </div>
+
+    <ol class="steps">
+      {steps.map((step) => (
+        <li class="step">
+          <span class="step-number">{step.number}</span>
+          <div>
+            <h3>{step.title}</h3>
+            <p>{step.body}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>

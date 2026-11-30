@@ -1,0 +1,130 @@
+---
+const chips = [
+  'Apa itu Fearsome?',
+  'Unit Ionia dengan Elusive dan cost ≤ 2',
+  'Kartu yang membuat Living Shadow',
+  'Yasuo level 2',
+  'Kartu dengan keyword Deep',
+  'Sebaran kartu per region',
+];
+---
+
+<section class="section" id="ask">
+  <div class="shell">
+    <div class="section-head">
+      <p class="eyebrow">01 · The Oracle</p>
+      <h2>Ask the archive anything.</h2>
+      <p>
+        Card facts, keyword definitions, region filters, champion level-ups, and the
+        hidden threads that connect one card to another.
+      </p>
+    </div>
+
+    <div class="ask-shell">
+      <form class="ask-form" id="ask-form" autocomplete="off">
+        <label for="ask-input">Your question</label>
+        <div class="ask-row">
+          <input
+            id="ask-input"
+            name="query"
+            type="text"
+            placeholder="Tanyakan tentang kartu, region, keyword, atau interaksi…"
+            aria-label="Ask the archive"
+          />
+          <button class="btn btn-primary" type="submit">Seek <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="chips" aria-label="Example questions">
+          {chips.map((chip) => (
+            <button class="chip" type="button" data-query={chip}>{chip}</button>
+          ))}
+        </div>
+      </form>
+
+      <div class="result" id="result" aria-live="polite">
+        <div class="empty-state">
+          <svg class="empty-rune" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <circle cx="32" cy="32" r="24" stroke="currentColor" stroke-width="1.2" opacity=".5"></circle>
+            <path d="M32 8v48M8 32h48M15 15l34 34M49 15L15 49" stroke="currentColor" stroke-width="1" opacity=".35"></path>
+            <path d="M32 20l10 12-10 12-10-12z" stroke="currentColor" stroke-width="1.4"></path>
+          </svg>
+          <p>The archive is listening. Ask about a card, a keyword, a region, or a hidden reference.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { demoAnswer, demoCards } from '../lib/demo';
+  import type { DemoAnswer } from '../lib/demo';
+  import {
+    barsPanel,
+    cardsPanel,
+    keywordPanel,
+    loadingPanel,
+    mentionsPanel,
+  } from '../lib/render';
+
+  const form = document.querySelector<HTMLFormElement>('#ask-form');
+  const input = document.querySelector<HTMLInputElement>('#ask-input');
+  const result = document.querySelector<HTMLElement>('#result');
+
+  function renderAnswer(answer: DemoAnswer) {
+    if (!result) return;
+
+    switch (answer.kind) {
+      case 'keyword':
+        result.innerHTML = keywordPanel(answer.keyword, answer.cardCount, answer.cards);
+        break;
+      case 'cards':
+        result.innerHTML = cardsPanel(answer.title, answer.cards, answer.note);
+        break;
+      case 'aggregate':
+        result.innerHTML = barsPanel(answer.title, answer.rows);
+        break;
+      case 'mentions':
+        result.innerHTML = mentionsPanel(answer.title, answer.mentions);
+        break;
+      case 'error':
+        result.innerHTML = `<div class="error-panel"><h3>${answer.message}</h3></div>`;
+        break;
+    }
+  }
+
+  async function ask(query: string) {
+    const trimmed = query.trim();
+    if (!trimmed || !result) return;
+
+    result.innerHTML = loadingPanel(trimmed);
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 520));
+    renderAnswer(demoAnswer(trimmed));
+  }
+
+  if (form && input) {
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      void ask(input.value);
+    });
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-query]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const query = chip.dataset.query || '';
+      if (input) input.value = query;
+      void ask(query);
+    });
+  });
+
+  if (result) {
+    result.addEventListener('click', (event) => {
+      const target = (event.target as HTMLElement).closest<HTMLElement>('[data-code]');
+      const code = target?.dataset.code;
+      if (!code) return;
+
+      const card = demoCards.find((item) => item.cardCode === code);
+      if (card) {
+        result.innerHTML = cardsPanel(card.name, [card], 'Preview mode — card detail is local.');
+      }
+    });
+  }
+</script>

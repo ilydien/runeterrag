@@ -27,11 +27,33 @@ make verify          # validasi graph
 Neo4j Browser: http://localhost:7474 (user `neo4j`, password dari `.env`).
 API: http://localhost:8000/docs (setelah `docker compose up api`).
 
+## Web UI (preview)
+
+UI ada di `web/` (Astro). Saat ini **belum terhubung ke graph**; ask panel
+memakai data preview lokal agar tampilan bisa didemokan tanpa Neo4j/API.
+
+```bash
+docker compose up -d web
+# buka http://localhost:3000
+```
+
+Atau jalankan lokal:
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Detail: `web/src/components/` untuk section, `web/src/lib/demo.ts` untuk data preview,
+`web/src/styles/global.css` untuk palet dan tipografi. Tidak memakai JetBrains Mono.
+
 ## Perintah Make
 
 | Perintah | Fungsi |
 |---|---|
 | `make up` | jalankan Neo4j + Qdrant |
+| `make web` | build + jalankan UI Astro di port 3000 |
 | `make extract` | ekstrak `latest` → `data/processed/` |
 | `make load-graph` | ekstrak (jika perlu) + load ke Neo4j |
 | `make load-vector` | embedding `cards.jsonl` + upsert Qdrant |

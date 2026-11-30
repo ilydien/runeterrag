@@ -8,6 +8,10 @@ __pycache__/
 .mypy_cache/
 data/processed/*
 !data/processed/.gitkeep
+data/.playwright-mcp/
+web/node_modules/
+web/dist/
+web/.astro/
 neo4j/
 qdrant/
 qdrant-snapshots/

@@ -1,11 +1,12 @@
 SHELL := /bin/bash
 .RECIPEPREFIX = >
 
-.PHONY: help up down logs ps extract load-graph load-vector load-vector-recreate vector-verify snapshot-vector restore-vector verify reset-graph test shell
+.PHONY: help up web down logs ps extract load-graph load-vector load-vector-recreate vector-verify snapshot-vector restore-vector verify reset-graph test shell
 
 help:
 > @echo "RuneTerraRAG - perintah utama"
 > @echo "  make up           # jalankan Neo4j + Qdrant"
+> @echo "  make web          # build + jalankan UI Astro di port 3000"
 > @echo "  make extract      # ekstrak dataset latest -> data/processed"
 > @echo "  make load-graph   # ekstrak (jika perlu) + load graph ke Neo4j"
 > @echo "  make load-vector  # load vektor ke Qdrant (tugas Yuda)"
@@ -20,6 +21,9 @@ help:
 
 up:
 > docker compose up -d neo4j qdrant
+
+web:
+> docker compose up -d web
 
 down:
 > docker compose down
