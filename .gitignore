@@ -8,6 +8,7 @@ __pycache__/
 .mypy_cache/
 data/processed/*
 !data/processed/.gitkeep
+data/image/
 data/.playwright-mcp/
 web/node_modules/
 web/dist/
