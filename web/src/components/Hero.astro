@@ -8,10 +8,23 @@ const stats = [
 ---
 
 <section class="hero" id="top">
+  <div class="hero-media" aria-hidden="true">
+    <video
+      class="hero-video"
+      muted
+      loop
+      playsinline
+      preload="none"
+      poster="/media/hero-poster.jpg"
+      tabindex="-1"
+      disablepictureinpicture
+    >
+      <source src="/media/hero-1080.mp4" type="video/mp4" />
+    </video>
+    <div class="hero-video-overlay"></div>
+  </div>
+
   <div class="grain" aria-hidden="true"></div>
-  <div class="stars" aria-hidden="true"></div>
-  <div class="mist mist-a" aria-hidden="true"></div>
-  <div class="mist mist-b" aria-hidden="true"></div>
   <div class="hero-orbit" aria-hidden="true"></div>
 
   <div class="hero-content">
@@ -51,3 +64,40 @@ const stats = [
     </div>
   </div>
 </section>
+
+<script>
+  const video = document.querySelector<HTMLVideoElement>('.hero-video');
+  const hero = document.querySelector<HTMLElement>('.hero');
+
+  if (video && hero) {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const saveData = Boolean((navigator as any).connection?.saveData);
+    const isSmall = window.matchMedia('(max-width: 720px)').matches;
+    const canPlay = !reduce && !saveData;
+
+    if (canPlay) {
+      const source = video.querySelector<HTMLSourceElement>('source');
+      if (isSmall && source) {
+        source.src = '/media/hero-720.mp4';
+        video.load();
+      }
+
+      video.preload = 'auto';
+      video.play().catch(() => {});
+
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) video.play().catch(() => {});
+          else video.pause();
+        },
+        { threshold: 0.15 },
+      );
+      observer.observe(hero);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) video.pause();
+        else video.play().catch(() => {});
+      });
+    }
+  }
+</script>
