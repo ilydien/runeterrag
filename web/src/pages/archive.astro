@@ -35,7 +35,6 @@ import '../styles/workspace.css';
   const graphEmpty = document.querySelector<HTMLElement>('#graph-empty');
   const graphTitle = document.querySelector<HTMLElement>('#graph-title');
   const graphSubtitle = document.querySelector<HTMLElement>('#graph-subtitle');
-  const graphCount = document.querySelector<HTMLElement>('#graph-count');
   const graphTooltip = document.querySelector<HTMLElement>('#graph-tooltip');
   const graphStage = document.querySelector<HTMLElement>('.graph-stage');
   const selection = document.querySelector<HTMLElement>('#graph-selection');
@@ -56,12 +55,6 @@ import '../styles/workspace.css';
   let selected: GraphNodeData | null = null;
 
   const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
-
-  function setGraphCount(payload: GraphPayload): void {
-    const nodes = payload.elements.filter((element) => !('source' in element.data)).length;
-    const edges = payload.elements.length - nodes;
-    if (graphCount) graphCount.textContent = `${nodes} nodes · ${edges} edges`;
-  }
 
   function clearSelection(): void {
     selected = null;
@@ -106,7 +99,6 @@ import '../styles/workspace.css';
     clearSelection();
     if (graphTitle) graphTitle.textContent = payload.title;
     if (graphSubtitle) graphSubtitle.textContent = payload.subtitle;
-    setGraphCount(payload);
     if (graphEmpty) {
       graphEmpty.hidden = payload.elements.length > 0;
       graphEmpty.textContent =
@@ -282,7 +274,7 @@ import '../styles/workspace.css';
 
       if (input) {
         input.disabled = false;
-        input.placeholder = 'Tanyakan tentang kartu, keyword, region, atau interaksi…';
+        input.placeholder = 'Tanyakan tentang kartu, keyword, atau region…';
       }
       if (submit) submit.disabled = false;
     } catch (error) {

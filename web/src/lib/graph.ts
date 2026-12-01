@@ -69,10 +69,6 @@ class GraphBuilder {
     });
   }
 
-  nodeCount(): number {
-    return this.nodes.size;
-  }
-
   payload(title: string, subtitle: string): GraphPayload {
     return {
       title,
@@ -119,7 +115,7 @@ export function buildOverviewGraph(catalog: Catalog): GraphPayload {
 
   return builder.payload(
     'Archive overview',
-    `${catalog.meta.regions.length} regions · ${champions.length} champions · local preview`,
+    `${catalog.meta.regions.length} regions · ${champions.length} champions`,
   );
 }
 
@@ -225,10 +221,7 @@ export function buildAnswerGraph(catalog: Catalog, answer: ArchiveAnswer): Graph
     if (firstId) addAssociatedNodes(builder, catalog, cards[0], firstId);
   }
 
-  return builder.payload(
-    answer.title,
-    `${cards.length} result cards · ${builder.nodeCount()} nodes`,
-  );
+  return builder.payload(answer.title, `${cards.length} result cards`);
 }
 
 const graphStyle = [

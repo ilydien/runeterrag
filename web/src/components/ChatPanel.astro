@@ -13,12 +13,8 @@ const suggestions = [
     <div class="panel-title">
       <p class="panel-kicker">The Oracle</p>
       <h2>Ask the archive</h2>
-      <p class="panel-subtitle">Local preview over 2.512 cards · no API</p>
+      <p class="panel-subtitle">2.512 cards in the archive</p>
     </div>
-    <span class="status is-preview" title="Local preview data">
-      <span class="status-dot"></span>
-      <span>Local</span>
-    </span>
   </header>
 
   <div id="chat-messages" class="chat-messages" aria-live="polite">
@@ -29,14 +25,14 @@ const suggestions = [
         <path d="M32 18l11 14-11 14-11-14z" stroke="currentColor" stroke-width="1.4"></path>
         <circle cx="32" cy="32" r="3" fill="currentColor"></circle>
       </svg>
-      <h3>The graph is listening.</h3>
+      <h3>The archive is listening.</h3>
       <p>
-        Ask about a card, keyword, region, cost filter, or a hidden reference.
-        The left panel will trace the relevant subgraph and the answer will bring its cards.
+        Ask about a card, a keyword, a region, or a detail you remember.
+        The cards that fit will appear here.
       </p>
       <div class="chat-suggestions" aria-label="Example questions">
         {suggestions.map((suggestion) => (
-          <button class="chip" type="button" data-query={suggestion}>{suggestion}</button>
+          <button class="chat-suggestion" type="button" data-query={suggestion}>{suggestion}</button>
         ))}
       </div>
     </div>
@@ -49,15 +45,14 @@ const suggestions = [
         id="chat-input"
         name="query"
         type="text"
-        placeholder="Loading local archive…"
+        placeholder="Ask about a card, keyword, or region…"
         autocomplete="off"
         maxlength="180"
         disabled
       />
-      <button class="btn btn-primary" id="chat-submit" type="submit" disabled>
+      <button class="chat-submit" id="chat-submit" type="submit" disabled>
         Ask <span aria-hidden="true">→</span>
       </button>
     </div>
-    <p class="chat-hint">Preview mode · answers and graph come from the local catalog.</p>
   </form>
 </section>
