@@ -1,7 +1,7 @@
 ---
 const stats = [
   { id: 'stat-cards', value: '2.512', label: 'Cards' },
-  { id: 'stat-edges', value: '21.403', label: 'Graph edges' },
+  { id: 'stat-edges', value: '21.403', label: 'Connections' },
   { id: 'stat-regions', value: '11', label: 'Regions' },
   { id: 'stat-keywords', value: '64', label: 'Keywords' },
 ];
@@ -35,18 +35,17 @@ const stats = [
       <circle cx="32" cy="32" r="3.4" fill="currentColor"></circle>
     </svg>
 
-    <p class="eyebrow">A hybrid graph RAG archive · patch 7.11.0</p>
     <h1>RuneTerraG</h1>
-    <p class="hero-sub">Ask the cards. <em>Trace the threads.</em></p>
+    <p class="hero-sub">Ask the cards. <em>Follow the story.</em></p>
 
     <p class="hero-copy">
-      A graph-native question answering system for Legends of Runeterra — where every card,
-      keyword, region, and hidden reference becomes a path you can follow.
+      A living archive for Legends of Runeterra. Ask about a card, follow its connections,
+      and discover the stories hidden between them.
     </p>
 
     <div class="hero-actions">
-      <a class="btn btn-primary" href="/archive/">Enter the Archive</a>
-      <a class="btn btn-ghost" href="/atlas/">Open the Atlas</a>
+      <a class="hero-link" href="/archive/">Enter the archive <span aria-hidden="true">→</span></a>
+      <a class="hero-link" href="/atlas/">Open the atlas <span aria-hidden="true">→</span></a>
     </div>
 
     <div class="hero-stats" aria-label="Archive statistics">

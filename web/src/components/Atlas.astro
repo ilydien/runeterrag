@@ -7,10 +7,10 @@ import { barsMarkup, escapeHtml, formatNumber } from '../lib/render';
   <div class="shell">
     <div class="section-head">
       <p class="eyebrow">03 · The Atlas</p>
-      <h2>A living map of the archive.</h2>
+      <h2>A quick look at the collection.</h2>
       <p>
-        Region distribution and keyword density across the current patch. This is the
-        summary view; the full 2.512-card catalog lives in the Atlas.
+        See how the cards spread across regions and which keywords appear most often.
+        The full atlas lets you browse every card at your own pace.
       </p>
     </div>
 
@@ -23,13 +23,13 @@ import { barsMarkup, escapeHtml, formatNumber } from '../lib/render';
         <div id="region-bars">
           <Fragment set:html={barsMarkup(demoRegions)} />
         </div>
-        <p class="atlas-note">Preview data · Node: Region · edge: IN_REGION</p>
+        <p class="atlas-note">A simple view of where the cards live.</p>
       </div>
 
       <div class="atlas-column">
         <div class="atlas-head">
           <span class="atlas-index">B</span>
-          <h3>Dominant keywords</h3>
+          <h3>Common keywords</h3>
         </div>
         <div class="keyword-cloud" id="keyword-cloud">
           {demoKeywords.map((row) => (
@@ -38,7 +38,7 @@ import { barsMarkup, escapeHtml, formatNumber } from '../lib/render';
             </span>
           ))}
         </div>
-        <p class="atlas-note">Preview data · Node: Keyword · edge: HAS_KEYWORD</p>
+        <p class="atlas-note">The words that shape the collection most often.</p>
       </div>
     </div>
 

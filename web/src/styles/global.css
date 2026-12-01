@@ -494,8 +494,36 @@ p {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.8rem;
+  gap: 1.6rem;
   margin-top: 1.8rem;
+}
+
+.hero-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.2rem 0;
+  border-bottom: 1px solid rgba(200, 177, 138, 0.38);
+  color: var(--parchment);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  transition: color 160ms ease, border-color 160ms ease;
+}
+
+.hero-link:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.hero-link:focus-visible {
+  outline: 1px solid rgba(200, 177, 138, 0.7);
+  outline-offset: 3px;
+}
+
+.hero-link span {
+  color: var(--gold);
 }
 
 .hero-stats {
@@ -1479,12 +1507,7 @@ p {
   }
 
   .hero-actions {
-    width: 100%;
-    flex-direction: column;
-  }
-
-  .hero-actions .btn {
-    width: 100%;
+    gap: 0.9rem 1.2rem;
   }
 }
 

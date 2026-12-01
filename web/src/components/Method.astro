@@ -2,23 +2,23 @@
 const steps = [
   {
     number: '01',
-    title: 'Link the entities',
-    body: 'Card names, keywords, regions, and mechanic terms are resolved to graph nodes. Duplicate names are disambiguated with cardCode.',
+    title: 'Ask in your own words',
+    body: 'Type a card, a region, a keyword, or a detail you remember. There is no special syntax to learn.',
   },
   {
     number: '02',
-    title: 'Route the intent',
-    body: 'Definition, filter, relation, aggregate, and semantic questions take different paths. The router decides whether exact graph traversal or vector search should lead.',
+    title: 'The archive looks for matches',
+    body: 'It checks names, card text, regions, and keywords together, then narrows the collection to the cards that fit.',
   },
   {
     number: '03',
-    title: 'Retrieve the evidence',
-    body: 'Neo4j handles typed relations and multi-hop paths. Vector retrieval broadens the semantic field. Full-text search catches exact names and phrases.',
+    title: 'Connections come into view',
+    body: 'Related cards and themes appear beside the answer, so you can see how one card leads to another.',
   },
   {
     number: '04',
-    title: 'Answer with citations',
-    body: 'The answer is composed from retrieved context and always carries cardCode evidence. If the graph cannot support an answer, the system should say so.',
+    title: 'Read the cards',
+    body: 'Every answer points back to the cards behind it. Open them, read the details, and decide what belongs together.',
   },
 ];
 ---
@@ -26,11 +26,11 @@ const steps = [
 <section class="section" id="method">
   <div class="shell">
     <div class="section-head">
-      <p class="eyebrow">04 · The Method</p>
-      <h2>Four passes from question to evidence.</h2>
+      <p class="eyebrow">04 · How it works</p>
+      <h2>From a question to the right cards.</h2>
       <p>
-        Hybrid does not mean “throw everything at the LLM”. It means choosing the retrieval
-        path that can actually support the question.
+        You do not need to know how the archive works. Ask in plain language,
+        and it will bring back the cards that fit.
       </p>
     </div>
 
