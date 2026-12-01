@@ -153,7 +153,7 @@ import '../styles/workspace.css';
     if (answer.filterMaxCost !== undefined) params.set('costMax', String(answer.filterMaxCost));
     if (!answer.filterKeyword && answer.atlasQuery) params.set('q', answer.atlasQuery);
     const query = params.toString();
-    return `/atlas${query ? `?${query}` : ''}`;
+    return `/atlas/${query ? `?${query}` : ''}`;
   }
 
   function answerHtml(answer: ArchiveAnswer): string {
