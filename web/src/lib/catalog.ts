@@ -14,6 +14,7 @@ export interface Card {
   flavorText: string;
   rarity: string;
   set: string;
+  formats: string[];
   collectible: boolean;
   artistName: string;
   associatedCardRefs: string[];
@@ -39,6 +40,7 @@ export interface CatalogMeta {
   sets: MetaSet[];
   regions: MetaRegion[];
   keywords: MetaKeyword[];
+  formats: string[];
   stats: {
     cards: number;
     collectible: number;
@@ -120,6 +122,9 @@ export interface AtlasFilters {
   collectible?: boolean;
   keyword?: string;
   type?: string;
+  rarity?: string;
+  format?: string;
+  minCost?: number;
   maxCost?: number;
 }
 
@@ -135,7 +140,18 @@ export function filterCards(catalog: Catalog, filters: AtlasFilters): Card[] {
     if (region && region !== '__neutral' && !card.regions.includes(region)) return false;
     if (filters.keyword && !card.keywords.includes(filters.keyword)) return false;
     if (filters.type === 'champion' && card.supertype !== 'Champion') return false;
-    if (filters.type && filters.type !== 'champion' && card.type.toLowerCase() !== filters.type) return false;
+    if (filters.type === 'follower' && !(card.type === 'Unit' && card.supertype !== 'Champion')) return false;
+    if (filters.type === 'unit' && card.type !== 'Unit') return false;
+    if (
+      filters.type &&
+      !['champion', 'follower', 'unit'].includes(filters.type) &&
+      card.type.toLowerCase() !== filters.type
+    ) {
+      return false;
+    }
+    if (filters.rarity && card.rarity.toLowerCase() !== filters.rarity.toLowerCase()) return false;
+    if (filters.format && !card.formats.includes(filters.format)) return false;
+    if (filters.minCost !== undefined && card.cost < filters.minCost) return false;
     if (filters.maxCost !== undefined && card.cost > filters.maxCost) return false;
     if (filters.collectible && !card.collectible) return false;
     if (!tokens.length) return true;
@@ -149,6 +165,7 @@ export function filterCards(catalog: Catalog, filters: AtlasFilters): Card[] {
         card.subtypes.join(' '),
         card.regions.join(' '),
         card.keywords.join(' '),
+        card.formats.join(' '),
         card.descriptionRaw,
         card.levelupDescriptionRaw,
         card.flavorText,

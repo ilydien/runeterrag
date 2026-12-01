@@ -1,4 +1,4 @@
-"""Demo/uji kemampuan graph RuneTerraRAG.
+"""Demo/uji kemampuan graph RuneTerraG.
 
 Jalankan di container:
     python -m src.graph.demo

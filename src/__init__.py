@@ -1,1 +1,1 @@
-"""RuneTerraRAG source package."""
+"""RuneTerraG source package."""

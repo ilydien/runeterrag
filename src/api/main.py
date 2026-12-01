@@ -1,4 +1,4 @@
-"""API skeleton RuneTerraRAG.
+"""API skeleton RuneTerraG.
 
 Endpoint graph sederhana sudah aktif agar tim bisa integrasi lebih awal:
 - GET /health
@@ -34,7 +34,7 @@ async def lifespan(app: FastAPI):
     app.state.driver.close()
 
 
-app = FastAPI(title="RuneTerraRAG API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="RuneTerraG API", version="0.1.0", lifespan=lifespan)
 
 # Frontend statis (web/) berjalan di port berbeda saat demo lokal.
 app.add_middleware(

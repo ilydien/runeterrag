@@ -1,4 +1,4 @@
-# Kontrak Integrasi RuneTerraRAG
+# Kontrak Integrasi RuneTerraG
 
 Dokumen ini adalah kesepakatan antara tiga bagian:
 

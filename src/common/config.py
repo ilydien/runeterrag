@@ -1,4 +1,4 @@
-"""Konfigurasi terpusat untuk RuneTerraRAG.
+"""Konfigurasi terpusat untuk RuneTerraG.
 
 Semua path dan kredensial dibaca dari environment variable agar aman
 dipakai baik saat run lokal maupun di dalam Docker Compose.

@@ -27,9 +27,11 @@ DATA_OUT = PUBLIC / "data"
 CARDS_OUT = DATA_OUT / "cards.json"
 META_OUT = DATA_OUT / "meta.json"
 IMAGES_OUT = PUBLIC / "cards"
+ICONS_OUT = PUBLIC / "icons"
 
 THUMB_WIDTH = 192
 WEBP_QUALITY = 72
+ICON_SIZE = 48
 
 
 def natural_set_key(code: str) -> tuple[int, str]:
@@ -68,6 +70,7 @@ def compact_card(card: dict) -> dict:
         "flavorText": card.get("flavorText") or "",
         "rarity": card.get("rarity") or "",
         "set": card.get("set") or "",
+        "formats": card.get("formats") or [],
         "collectible": bool(card.get("collectible")),
         "artistName": card.get("artistName") or "",
         "associatedCardRefs": card.get("associatedCardRefs") or [],
@@ -98,11 +101,17 @@ def build_meta(cards: list[dict], globals_data: dict) -> dict:
         {"name": name, "description": keyword_defs.get(name, "No definition available in this patch.")}
         for name in used_keywords
     ]
+    formats = [
+        fmt
+        for fmt in sorted({fmt for card in cards for fmt in card["formats"]})
+        if fmt in {"Standard", "Eternal"}
+    ]
 
     return {
         "sets": sets,
         "regions": regions,
         "keywords": keywords,
+        "formats": formats,
         "stats": {
             "cards": len(cards),
             "collectible": sum(1 for card in cards if card["collectible"]),
@@ -162,6 +171,67 @@ def prepare_images(cards: list[dict], force: bool = False) -> tuple[int, int, in
     return generated, skipped, failed
 
 
+def slugify(value: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", value.lower())
+
+
+def prepare_icon(source: Path, destination: Path, force: bool) -> bool:
+    if not source.exists():
+        print(f"MISSING icon source: {source}", file=sys.stderr)
+        return False
+    if not force and destination.exists() and destination.stat().st_mtime >= source.stat().st_mtime:
+        return True
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with Image.open(source) as image:
+            icon = image.convert("RGBA")
+            icon.thumbnail((ICON_SIZE, ICON_SIZE), Image.Resampling.LANCZOS)
+            icon.save(destination, "WEBP", quality=82, method=6)
+        return True
+    except Exception as exc:  # noqa: BLE001 - keep going and report
+        print(f"FAILED icon {source}: {exc}", file=sys.stderr)
+        return False
+
+
+def prepare_icons(meta: dict, force: bool = False) -> tuple[int, int]:
+    jobs: list[tuple[Path, Path]] = []
+
+    for region in meta["regions"]:
+        slug = slugify(region["name"])
+        jobs.append(
+            (
+                SOURCE_IMAGES / "regions" / f"icon-{slug}.png",
+                ICONS_OUT / "regions" / f"{slug}.webp",
+            )
+        )
+
+    set_icon_files = {"set6": "set6ab"}
+    for item in meta["sets"]:
+        code = item["code"].lower()
+        source_name = set_icon_files.get(code, code)
+        jobs.append(
+            (
+                SOURCE_IMAGES / "sets" / f"{source_name}.png",
+                ICONS_OUT / "sets" / f"{code}.webp",
+            )
+        )
+
+    for fmt in meta["formats"]:
+        slug = fmt.lower()
+        jobs.append(
+            (
+                SOURCE_IMAGES / "formats" / f"queue_select_{slug}_toggle_active.png",
+                ICONS_OUT / "formats" / f"{slug}.webp",
+            )
+        )
+
+    ok = 0
+    for source, destination in jobs:
+        if prepare_icon(source, destination, force):
+            ok += 1
+    return ok, len(jobs)
+
+
 def human_size(path: Path) -> str:
     total = sum(item.stat().st_size for item in path.rglob("*") if item.is_file())
     return f"{total / (1024 * 1024):.1f} MB"
@@ -189,14 +259,18 @@ def main() -> int:
 
     meta = prepare_json(cards, globals_data)
     generated, skipped, failed = prepare_images(cards, force=args.force)
+    icons_ok, icons_total = prepare_icons(meta, force=args.force)
 
     print(
         f"cards={len(cards)} · sets={meta['stats']['sets']} · regions={meta['stats']['regions']} · "
-        f"keywords={meta['stats']['keywords']}"
+        f"keywords={meta['stats']['keywords']} · formats={len(meta['formats'])}"
     )
-    print(f"cards.json={CARDS_OUT.stat().st_size / 1024:.0f} KB · thumbnails={human_size(IMAGES_OUT)}")
+    print(
+        f"cards.json={CARDS_OUT.stat().st_size / 1024:.0f} KB · thumbnails={human_size(IMAGES_OUT)} · "
+        f"icons={icons_ok}/{icons_total}"
+    )
     print(f"generated={generated} · up_to_date={skipped} · failed={failed}")
-    return 1 if failed else 0
+    return 1 if failed or icons_ok != icons_total else 0
 
 
 if __name__ == "__main__":

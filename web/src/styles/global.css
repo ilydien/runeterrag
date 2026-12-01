@@ -1361,16 +1361,13 @@ p {
 /* ---------- responsive ---------- */
 
 @media (max-width: 980px) {
-  .nav-links {
-    display: none;
-  }
-
   .nav {
     gap: 1rem;
   }
 
-  .nav-right {
-    margin-left: auto;
+  .nav-links {
+    gap: 1rem;
+    font-size: 0.6rem;
   }
 
   .footer-grid {
@@ -1470,12 +1467,10 @@ p {
 }
 
 @media (max-width: 460px) {
-  .brand span {
-    display: none;
-  }
-
-  .status span:last-child {
-    display: none;
+  .brand {
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
   }
 
   .hero h1 {

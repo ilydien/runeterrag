@@ -4,7 +4,7 @@ SHELL := /bin/bash
 .PHONY: help up web web-assets down logs ps extract load-graph load-vector load-vector-recreate vector-verify snapshot-vector restore-vector verify reset-graph test shell
 
 help:
-> @echo "RuneTerraRAG - perintah utama"
+> @echo "RuneTerraG - perintah utama"
 > @echo "  make up           # jalankan Neo4j + Qdrant"
 > @echo "  make web          # generate asset lokal + build + jalankan UI di port 3000"
 > @echo "  make web-assets   # generate thumbnail WebP + catalog JSON dari data lokal"

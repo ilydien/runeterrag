@@ -15,6 +15,7 @@ web/dist/
 web/.astro/
 web/public/cards/
 web/public/data/
+web/public/icons/
 neo4j/
 qdrant/
 qdrant-snapshots/
