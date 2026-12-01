@@ -34,6 +34,7 @@ UI ada di `web/` (Astro):
 - `/` — landing, architecture, ringkasan atlas, method
 - `/archive` — graph knowledge di kiri + chat oracle di kanan
 - `/atlas` — gallery 2.512 kartu dengan filter region/set/type/rarity/format/mana, search, dan sort
+- `/docs` — penjelasan arsitektur, status, dan pembuat proyek
 
 Saat ini UI **belum terhubung ke Neo4j/API**. Graph, pencarian, dan jawaban
 dibangun dari katalog lokal `data/latest`; gambar memakai thumbnail WebP lokal

@@ -1511,6 +1511,29 @@ p {
   }
 }
 
+@media (max-width: 380px) {
+  .nav {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+
+  .brand {
+    gap: 0.35rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+  }
+
+  .brand svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .nav-links {
+    gap: 0.6rem;
+    font-size: 0.52rem;
+  }
+}
+
 @media (max-width: 900px), (prefers-reduced-motion: reduce) {
   .grain,
   .stars,
