@@ -205,16 +205,31 @@ hybrid_search(query: str, top_k: int = 10) -> list[dict]
 Merge memakai **Reciprocal Rank Fusion** (`src/retrieval/hybrid.py`), dedupe by `card_code`.
 Graph harus menyediakan ranked candidate list, bukan sekadar `ORDER BY cost, name`.
 
-## 5. Endpoint API awal
+### Routing (Kesan)
+
+```python
+intent_aware_search(query: str, top_k: int = 10, filters: dict | None = None) -> list[dict]
+```
+
+Router deterministik (`src/retrieval/intent.py`, `src/retrieval/router.py`) memilih
+jalur: graph attributes untuk filter, `REFERENCES` untuk "kartu yang menyebut X",
+`ASSOCIATED_WITH` (`LEVELS_INTO`, `CHAMPION_SPELL`) untuk relasi champion, vector
+untuk semantic dan cross-lingual, serta vector ber-filter + graph expansion untuk
+query campuran. `POST /query` memakai router ini; `POST /hybrid/search` tetap
+memakai RRF statis sebagai baseline.
+
+## 5. Endpoint API
 
 | Method | Path | Status |
 |---|---|---|
-| GET | `/health` | aktif |
+| GET | `/health` | aktif, cek Neo4j + Qdrant |
 | GET | `/cards/{card_code}` | aktif |
 | GET | `/search` | aktif |
 | GET | `/related/{card_code}` | aktif |
 | GET | `/aggregate` | aktif |
-| POST | `/query` | 501 (Kesan) |
+| POST | `/vector/search` | aktif |
+| POST | `/hybrid/search` | aktif |
+| POST | `/query` | aktif, LLM opsional |
 
 ## 6. Keterbatasan data yang wajib diketahui
 

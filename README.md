@@ -4,8 +4,9 @@ Hybrid Graph RAG untuk dataset **Legends of Runeterra (LoR) Data Dragon**.
 Proyek ini menggabungkan **Neo4j** (graph), **Qdrant** (vector), dan **FastAPI**
 sebagai kerangka integrasi.
 
-> Status: graph ingestion dan vector ingestion sudah diimplementasikan;
-> hybrid retrieval masih stub untuk dikerjakan Kesan.
+> Status: graph, vector, hybrid retrieval, API, dan web UI sudah terintegrasi.
+> LLM bersifat opsional; tanpa API key, sistem memakai jawaban deterministik
+> berbasis bukti retrieval.
 
 ## Cakupan data
 
@@ -22,10 +23,12 @@ make load-graph      # ekstrak + load graph
 make load-vector     # embedding + upsert Qdrant
 make vector-verify   # validasi collection Qdrant
 make verify          # validasi graph
+make web             # API + web UI
 ```
 
 Neo4j Browser: http://localhost:7474 (user `neo4j`, password dari `.env`).
-API: http://localhost:8000/docs (setelah `docker compose up api`).
+API: http://localhost:8000/docs.
+Web: http://localhost:3000.
 
 ## Web UI (preview)
 
@@ -36,15 +39,21 @@ UI ada di `web/` (Astro):
 - `/atlas` — gallery 2.512 kartu dengan filter region/set/type/rarity/format/mana, search, dan sort
 - `/docs` — penjelasan arsitektur, status, dan pembuat proyek
 
-Saat ini UI **belum terhubung ke Neo4j/API**. Graph, pencarian, dan jawaban
-dibangun dari katalog lokal `data/latest`; gambar memakai thumbnail WebP lokal
-dari `data/image`. Asset turunan **tidak di-commit** ke Git.
+Halaman `/archive` memakai API hybrid (`POST /query`) untuk jawaban dan bukti
+graph. Jika API tidak tersedia, UI jatuh ke katalog lokal sebagai fallback.
+Halaman `/atlas` tetap memakai katalog statis agar filter 2.512 kartu tetap
+cepat. Nginx mem-proxy `/api` ke service `api:8000`, sehingga tidak ada
+perbedaan port antara web dan API.
+
+Asset turunan **tidak di-commit** ke Git. Jika `data/image` tidak tersedia,
+`prepare-assets.py` membuat thumbnail placeholder agar clean clone tetap bisa
+build dan menampilkan kartu.
 
 ```bash
-# generate web/public/data/*.json + web/public/cards/*.webp dari data lokal
+# generate web/public/data/*.json + web/public/cards/*.webp
 python3 web/scripts/prepare-assets.py
 
-# build + jalankan
+# build API + web
 make web
 # buka http://localhost:3000
 ```
@@ -118,8 +127,9 @@ python -m src.vector.search "kartu yang membekukan musuh"
 │  ├─ common/                 # config, model, text helper
 │  ├─ graph/                  # extract, load, queries, validate, reset
 │  ├─ vector/                 # teks embedding, schema, ingest, search
-│  ├─ retrieval/              # RRF + stub hybrid (Kesan)
-│  └─ api/                    # FastAPI skeleton
+│  ├─ retrieval/              # intent, graph ranking, RRF, hybrid
+│  └─ api/                    # FastAPI, LLM adapter
+├─ web/                       # Astro UI + nginx proxy
 ├─ tests/
 └─ docs/
    ├─ kontrak-integrasi.md
@@ -158,6 +168,110 @@ Payload penting: `card_code`, `name`, `type`, `supertype`, `regions`,
 `text_status`, `patch`, `embedding_model`, `text_hash`.
 
 Manifest ingestion ditulis ke `data/processed/vector_manifest.json`.
+
+## API
+
+Endpoint utama:
+
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | `/health` | cek Neo4j dan Qdrant |
+| GET | `/search` | pencarian graph |
+| POST | `/vector/search` | pencarian vector |
+| POST | `/hybrid/search` | graph + vector + RRF |
+| POST | `/query` | jawaban hybrid dengan sitasi `cardCode` |
+
+`/query` memakai LLM jika `LLM_API_KEY`, `LLM_MODEL`, dan `LLM_BASE_URL` diisi.
+Tanpa key, API tetap menjawab memakai ringkasan deterministik berbasis bukti.
+
+## Benchmark
+
+Benchmark silver-standard ada di `benchmarks/`.
+
+```bash
+make benchmark-build      # core 47 query -> benchmarks/queries.jsonl
+make benchmark-extended   # core + ekstensi -> benchmarks/queries_v0.2.jsonl
+make benchmark            # jalankan semua mode pada query core
+```
+
+Mode:
+
+```text
+vector
+graph
+hybrid
+hybrid_expand
+hybrid_weighted
+semantic_first
+intent_aware
+```
+
+`intent_aware` memilih retriever berdasarkan intent: graph attributes untuk
+filter, `REFERENCES` untuk "kartu yang menyebut X", `ASSOCIATED_WITH` untuk
+level-up dan champion spell, vector untuk semantic dan cross-lingual, serta
+vector ber-filter + graph expansion untuk query campuran.
+
+Metrik retrieval: Recall@K, Precision@K, MRR, nDCG@K, latency p50/p95.
+Metrik evidence: evidence recall/precision/completeness, context size.
+
+Hasil v0.2 (top-10, silver labels):
+
+```text
+core 47 query           ext 94 query
+vector          nDCG 0.821   nDCG 0.718
+graph           nDCG 0.600   nDCG 0.494
+hybrid          nDCG 0.710   nDCG 0.617
+hybrid_weighted nDCG 0.816   nDCG 0.706
+intent_aware    nDCG 0.893   nDCG 0.886
+```
+
+Routing mengangkat query relasional (references nDCG 0.560 -> 1.000,
+associated relation 0.741 -> 0.987) dan tidak menurunkan query semantic,
+karena query semantic diteruskan ke vector.
+
+Label dibuat dari aturan deterministik, markup, associated role, dan aturan
+teks. Label semantic effect masih silver dan belum divalidasi ahli. Detail dan
+batasan: `benchmarks/README.md` dan `benchmarks/baselines/v0.2/README.md`.
+
+## Generasi jawaban lokal
+
+Retrieval dan generasi dipisah supaya jawaban bisa dibekukan sebagai artefak.
+Retrieval tetap di mesin ini; generasi memakai endpoint OpenAI-compatible, di
+sini Ollama dengan Qwen2.5-3B-Instruct.
+
+Pasang Ollama tanpa root:
+
+```bash
+mkdir -p ~/opt/ollama && cd ~/opt/ollama
+curl -fL -o ollama.tar.zst \
+  https://github.com/ollama/ollama/releases/latest/download/ollama-linux-amd64.tar.zst
+tar --zstd -xf ollama.tar.zst && rm ollama.tar.zst
+```
+
+Jalankan dan ambil model:
+
+```bash
+./scripts/ollama-local.sh start
+./scripts/ollama-local.sh pull qwen2.5:3b-instruct
+```
+
+Hasil B2 (base model, tanpa fine-tuning):
+
+```bash
+make rag-export
+make rag-generate LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=qwen2.5:3b-instruct
+make rag-evaluate
+```
+
+Untuk container API yang ingin memakai LLM lokal, isi `.env`:
+
+```text
+LLM_BASE_URL=http://host.docker.internal:11434/v1
+LLM_MODEL=qwen2.5:3b-instruct
+LLM_API_KEY=local
+```
+
+Detail dan batasan: `benchmarks/rag/README.md`.
 
 ## Handoff vector
 
