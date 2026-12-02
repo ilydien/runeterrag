@@ -36,8 +36,8 @@ services:
     container_name: runeterra-qdrant
     restart: unless-stopped
     ports:
-      - "6333:6333"   # REST
-      - "6334:6334"   # gRPC
+      - "${QDRANT_HTTP_PORT:-6333}:6333"   # REST
+      - "${QDRANT_GRPC_PORT:-6334}:6334"   # gRPC
     volumes:
       - qdrant_data:/qdrant/storage
 
@@ -90,10 +90,11 @@ services:
     profiles: ["ingest"]
 
   api:
-    # Bagian Kesan: integrasi graph + vector + LLM
+    # Bagian Kesan: integrasi graph + vector + LLM.
+    # Memakai image vector karena API memuat model embedding untuk query.
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.vector
     container_name: runeterra-api
     command: uvicorn src.api.main:app --host 0.0.0.0 --port 8000
     environment:
@@ -103,13 +104,22 @@ services:
       NEO4J_DATABASE: ${NEO4J_DATABASE:-neo4j}
       QDRANT_URL: http://qdrant:6333
       QDRANT_COLLECTION: ${QDRANT_COLLECTION:-cards}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-intfloat/multilingual-e5-large}
+      EMBEDDING_DIM: ${EMBEDDING_DIM:-1024}
+      HF_HOME: /app/.cache/huggingface
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
       PROCESSED_DIR: /app/processed
       DATA_DIR: /app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "${API_PORT:-8000}:8000"
     volumes:
       - ./data/processed:/app/processed:ro
       - ./data/globals-en_us.json:/app/data/globals-en_us.json:ro
+      - hf_cache:/app/.cache/huggingface
     depends_on:
       neo4j:
         condition: service_healthy
@@ -121,10 +131,13 @@ services:
       context: ./web
       dockerfile: Dockerfile
       args:
-        PUBLIC_API_BASE: ${PUBLIC_API_BASE:-http://localhost:8001}
+        PUBLIC_API_BASE: ${PUBLIC_API_BASE:-/api}
     container_name: runeterra-web
     ports:
       - "${WEB_PORT:-3000}:80"
+    depends_on:
+      api:
+        condition: service_started
 
 volumes:
   neo4j_data:

@@ -86,9 +86,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
           <div class="docs-note">
             <strong>Status saat ini.</strong>
-            Graph dan vector sudah terisi. API graph sudah tersedia. Hybrid
-            endpoint <code>/query</code> masih berupa kerangka, dan UI masih memakai
-            data preview lokal.
+            Graph, vector, dan hybrid retrieval sudah terhubung. Endpoint
+            <code>/query</code> aktif, dan halaman <code>/archive</code> memakai
+            API hybrid dengan fallback ke katalog lokal.
           </div>
         </section>
 
@@ -284,9 +284,10 @@ Description: When you Stun or Recall an enemy, I strike it.</code></pre>
 
           <div class="docs-note">
             <strong>Kondisi repo.</strong>
-            Helper RRF sudah ada di <code>src/retrieval/hybrid.py</code>, tetapi
-            <code>hybrid_search()</code> masih <code>NotImplementedError</code>.
-            Endpoint <code>/query</code> juga masih mengembalikan 501.
+            <code>hybrid_search()</code> telah menggabungkan graph dan vector
+            dengan RRF, lalu melakukan graph expansion. Endpoint
+            <code>/query</code> memakai hasil hybrid dan menyusun jawaban dengan
+            sitasi <code>cardCode</code>. LLM bersifat opsional.
           </div>
         </section>
 
@@ -296,9 +297,10 @@ Description: When you Stun or Recall an enemy, I strike it.</code></pre>
             <h2>API</h2>
           </div>
           <p>
-            FastAPI menjadi pintu masuk untuk aplikasi lain. Endpoint graph sudah
-            aktif, sementara endpoint hybrid masih disiapkan. CORS dibuka agar web
-            lokal di port berbeda bisa melakukan request.
+            FastAPI menjadi pintu masuk untuk aplikasi lain. Endpoint graph,
+            vector, hybrid, dan query aktif. Di Docker, Nginx mem-proxy
+            <code>/api</code> ke service <code>api:8000</code>, sehingga web dan
+            API memakai origin yang sama.
           </p>
 
           <div class="table-scroll">
@@ -307,7 +309,7 @@ Description: When you Stun or Recall an enemy, I strike it.</code></pre>
                 <tr><th>Endpoint</th><th>Fungsi</th><th>Status</th></tr>
               </thead>
               <tbody>
-                <tr><td><code>/health</code></td><td>cek koneksi Neo4j</td><td>aktif</td></tr>
+                <tr><td><code>/health</code></td><td>cek Neo4j dan Qdrant</td><td>aktif</td></tr>
                 <tr><td><code>/stats</code></td><td>jumlah kartu, edge, region, keyword</td><td>aktif</td></tr>
                 <tr><td><code>/meta</code></td><td>region, keyword, set, format, rarity</td><td>aktif</td></tr>
                 <tr><td><code>/cards/&#123;card_code&#125;</code></td><td>detail satu kartu</td><td>aktif</td></tr>
@@ -316,7 +318,9 @@ Description: When you Stun or Recall an enemy, I strike it.</code></pre>
                 <tr><td><code>/aggregate</code></td><td>agregasi graph</td><td>aktif</td></tr>
                 <tr><td><code>/keywords/&#123;name&#125;</code></td><td>detail keyword</td><td>aktif</td></tr>
                 <tr><td><code>/mentions/&#123;code&#125;</code></td><td>kartu yang menyebut kartu lain</td><td>aktif</td></tr>
-                <tr><td><code>/query</code></td><td>hybrid answer</td><td>501, rencana</td></tr>
+                <tr><td><code>/vector/search</code></td><td>pencarian semantik Qdrant</td><td>aktif</td></tr>
+                <tr><td><code>/hybrid/search</code></td><td>graph + vector + RRF</td><td>aktif</td></tr>
+                <tr><td><code>/query</code></td><td>jawaban hybrid dengan sitasi</td><td>aktif</td></tr>
               </tbody>
             </table>
           </div>
@@ -381,9 +385,10 @@ curl http://localhost:8000/cards/01IO015</code></pre>
                 <tr><td>Graph ingestion</td><td><span class="status-ok">selesai</span></td><td>2.678 node, 21.403 relasi, tervalidasi</td></tr>
                 <tr><td>Vector ingestion</td><td><span class="status-ok">selesai</span></td><td>Qdrant <code>cards</code>, 1.024 dimensi</td></tr>
                 <tr><td>API graph</td><td><span class="status-ok">aktif</span></td><td>detail, search, related, aggregate</td></tr>
-                <tr><td>Hybrid retrieval</td><td><span class="status-partial">kerangka</span></td><td>RRF tersedia, <code>hybrid_search</code> belum</td></tr>
-                <tr><td>Web preview</td><td><span class="status-ok">selesai</span></td><td>archive dan atlas dari data lokal</td></tr>
-                <tr><td>Web ke API</td><td><span class="status-partial">rencana</span></td><td>belum disambungkan</td></tr>
+                <tr><td>Hybrid retrieval</td><td><span class="status-ok">selesai</span></td><td>graph ranking, RRF, graph expansion</td></tr>
+                <tr><td>API vector + hybrid</td><td><span class="status-ok">aktif</span></td><td><code>/vector/search</code>, <code>/hybrid/search</code>, <code>/query</code></td></tr>
+                <tr><td>Web preview</td><td><span class="status-ok">selesai</span></td><td>archive hybrid, atlas katalog lokal</td></tr>
+                <tr><td>Web ke API</td><td><span class="status-ok">aktif</span></td><td>proxy <code>/api</code> ke <code>api:8000</code></td></tr>
               </tbody>
             </table>
           </div>

@@ -16,7 +16,7 @@ import sys
 import time
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 LATEST = ROOT / "data" / "latest"
@@ -137,17 +137,36 @@ def source_image(card: dict) -> Path:
     return SOURCE_IMAGES / f"cards_{card['set'].lower()}" / f"{card['cardCode']}.png"
 
 
-def prepare_images(cards: list[dict], force: bool = False) -> tuple[int, int, int]:
+def placeholder_image(size: tuple[int, int], title: str, subtitle: str = "") -> Image.Image:
+    image = Image.new("RGBA", size, (20, 22, 26, 255))
+    draw = ImageDraw.Draw(image)
+    font = ImageFont.load_default()
+    draw.text((10, 10), title[:26], fill=(220, 210, 190, 255), font=font)
+    if subtitle:
+        draw.text((10, 30), subtitle[:26], fill=(150, 150, 150, 255), font=font)
+    return image
+
+
+def prepare_images(cards: list[dict], force: bool = False) -> tuple[int, int, int, int]:
     IMAGES_OUT.mkdir(parents=True, exist_ok=True)
-    generated = skipped = failed = 0
+    generated = skipped = placeholders = failed = 0
     started = time.time()
 
     for index, card in enumerate(cards, start=1):
         source = source_image(card)
         destination = IMAGES_OUT / f"{card['cardCode']}.webp"
         if not source.exists():
-            print(f"MISSING source: {source}", file=sys.stderr)
-            failed += 1
+            placeholder_image(
+                (THUMB_WIDTH, 268),
+                card["name"],
+                card["cardCode"],
+            ).save(destination, "WEBP", quality=WEBP_QUALITY, method=6)
+            placeholders += 1
+            if index % 250 == 0:
+                print(
+                    f"images {index}/{len(cards)} · generated={generated} "
+                    f"placeholders={placeholders} skipped={skipped} failed={failed}"
+                )
             continue
         if not force and destination.exists() and destination.stat().st_mtime >= source.stat().st_mtime:
             skipped += 1
@@ -162,13 +181,24 @@ def prepare_images(cards: list[dict], force: bool = False) -> tuple[int, int, in
             generated += 1
         except Exception as exc:  # noqa: BLE001 - keep going and report
             print(f"FAILED {source}: {exc}", file=sys.stderr)
-            failed += 1
+            placeholder_image(
+                (THUMB_WIDTH, 268),
+                card["name"],
+                card["cardCode"],
+            ).save(destination, "WEBP", quality=WEBP_QUALITY, method=6)
+            placeholders += 1
         if index % 250 == 0:
-            print(f"images {index}/{len(cards)} · generated={generated} skipped={skipped} failed={failed}")
+            print(
+                f"images {index}/{len(cards)} · generated={generated} "
+                f"placeholders={placeholders} skipped={skipped} failed={failed}"
+            )
 
     elapsed = time.time() - started
-    print(f"images done in {elapsed:.1f}s · generated={generated} skipped={skipped} failed={failed}")
-    return generated, skipped, failed
+    print(
+        f"images done in {elapsed:.1f}s · generated={generated} "
+        f"placeholders={placeholders} skipped={skipped} failed={failed}"
+    )
+    return generated, skipped, placeholders, failed
 
 
 def slugify(value: str) -> str:
@@ -176,12 +206,15 @@ def slugify(value: str) -> str:
 
 
 def prepare_icon(source: Path, destination: Path, force: bool) -> bool:
+    destination.parent.mkdir(parents=True, exist_ok=True)
     if not source.exists():
-        print(f"MISSING icon source: {source}", file=sys.stderr)
-        return False
+        placeholder_image(
+            (ICON_SIZE, ICON_SIZE),
+            destination.stem[:2].upper(),
+        ).save(destination, "WEBP", quality=82, method=6)
+        return True
     if not force and destination.exists() and destination.stat().st_mtime >= source.stat().st_mtime:
         return True
-    destination.parent.mkdir(parents=True, exist_ok=True)
     try:
         with Image.open(source) as image:
             icon = image.convert("RGBA")
@@ -190,7 +223,11 @@ def prepare_icon(source: Path, destination: Path, force: bool) -> bool:
         return True
     except Exception as exc:  # noqa: BLE001 - keep going and report
         print(f"FAILED icon {source}: {exc}", file=sys.stderr)
-        return False
+        placeholder_image(
+            (ICON_SIZE, ICON_SIZE),
+            destination.stem[:2].upper(),
+        ).save(destination, "WEBP", quality=82, method=6)
+        return True
 
 
 def prepare_icons(meta: dict, force: bool = False) -> tuple[int, int]:
@@ -258,7 +295,7 @@ def main() -> int:
         globals_data = json.load(handle)
 
     meta = prepare_json(cards, globals_data)
-    generated, skipped, failed = prepare_images(cards, force=args.force)
+    generated, skipped, placeholders, failed = prepare_images(cards, force=args.force)
     icons_ok, icons_total = prepare_icons(meta, force=args.force)
 
     print(
@@ -269,8 +306,12 @@ def main() -> int:
         f"cards.json={CARDS_OUT.stat().st_size / 1024:.0f} KB · thumbnails={human_size(IMAGES_OUT)} · "
         f"icons={icons_ok}/{icons_total}"
     )
-    print(f"generated={generated} · up_to_date={skipped} · failed={failed}")
-    return 1 if failed or icons_ok != icons_total else 0
+    print(
+        f"generated={generated} · placeholders={placeholders} · "
+        f"up_to_date={skipped} · failed={failed}"
+    )
+    # Placeholder dibuat agar clean clone tetap bisa build web tanpa data/image.
+    return 0 if cards else 1
 
 
 if __name__ == "__main__":

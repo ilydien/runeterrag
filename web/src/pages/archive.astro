@@ -19,8 +19,9 @@ import '../styles/workspace.css';
 </BaseLayout>
 
 <script>
-  import { formatNumber, escapeHtml, loadCatalog, type Catalog } from '../lib/catalog';
+  import { formatNumber, escapeHtml, loadCatalog, type Card, type Catalog } from '../lib/catalog';
   import { answerQuery, type ArchiveAnswer } from '../lib/archive-engine';
+  import { apiOnline, queryApi } from '../lib/api';
   import {
     buildAnswerGraph,
     buildOverviewGraph,
@@ -191,11 +192,38 @@ import '../styles/workspace.css';
     appendMessage('user', `<p>${escapeHtml(query)}</p>`);
     const loading = appendMessage(
       'loading',
-      `<div class="chat-loading"><span class="rune-spinner"></span><span>Reading the local graph…</span></div>`,
+      `<div class="chat-loading"><span class="rune-spinner"></span><span>Reading the hybrid graph…</span></div>`,
     );
 
-    await sleep(420);
-    const answer = answerQuery(catalog, query);
+    let answer: ArchiveAnswer | null = null;
+    try {
+      if (await apiOnline()) {
+        const response = await queryApi(query);
+        const cards = response.cards
+          .map((item) => {
+            const code = item.cardCode || item.card_code;
+            if (!code) return null;
+            return catalog.byCode.get(code) ?? (item as unknown as Card);
+          })
+          .filter((card): card is Card => Boolean(card));
+        answer = {
+          kind: 'cards',
+          title: response.llm_used ? 'Hybrid answer' : 'Hybrid evidence',
+          summary: response.answer,
+          cards,
+          total: cards.length,
+          query,
+        };
+      }
+    } catch (error) {
+      console.warn('Hybrid API unavailable, falling back to local catalog.', error);
+    }
+
+    if (!answer) {
+      await sleep(420);
+      answer = answerQuery(catalog, query);
+    }
+
     loading.remove();
     appendMessage('assistant', answerHtml(answer), 'top');
     showGraph(buildAnswerGraph(catalog, answer));
