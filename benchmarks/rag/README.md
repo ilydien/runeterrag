@@ -351,10 +351,20 @@ dilabeli manual dengan lima kategori dan alasan per keputusan.
 | contradicted | 2 | 8% |
 | unverifiable | 0 | 0% |
 
-Temuan utama: **kegagalan claim grounding bukan halusinasi bebas konteks.**
-Hampir semua kartu yang disitir memang ada di konteks. Kesalahannya muncul
-ketika konteks memuat kartu yang tidak memenuhi batasan semantik, lalu model
-mendaftar semuanya seolah semuanya cocok.
+Temuan utama: kegagalannya **bukan halusinasi entitas**, tetapi juga bukan
+jawaban yang benar. Semua kartu yang disitir ada di konteks, namun sebagian
+tidak memenuhi batasan pertanyaan. Sebut saja ini *context-supported entity
+selection error*: entitasnya didukung konteks, pemilihannya salah.
+
+Jadi ada tiga lapisan yang harus dibedakan:
+
+1. **Retrieval precision**: apakah kandidat yang diambil relevan?
+2. **Context precision**: apakah hanya evidence relevan yang diteruskan ke
+   generator?
+3. **Generation faithfulness dan constraint adherence**: apakah generator
+   memakai evidence dengan benar dan menjaga batasan pertanyaan?
+
+Audit ini menunjukkan interaksi ketiganya, bukan kegagalan salah satu saja.
 
 Contoh paling jelas, `spell Bilgewater yang menarik 2 kartu`: model menyitir
 enam kartu, hanya dua yang benar-benar menarik kartu. Empat sisanya memanggil
