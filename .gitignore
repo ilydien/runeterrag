@@ -19,7 +19,19 @@ web/public/icons/
 neo4j/
 qdrant/
 qdrant-snapshots/
+benchmarks/results/
 *.snapshot
 *.snapshot.sha256
 *.log
 .DS_Store
+
+# Artefak generasi (bisa dibuat ulang)
+benchmarks/rag/answers*.jsonl
+benchmarks/rag/eval*.json
+
+# Artefak training (bisa dibuat ulang)
+benchmarks/rag/train.jsonl
+benchmarks/rag/adapter/
+.venv-train/
+benchmarks/rag/audit_*.json
+benchmarks/rag/diagnose_*.jsonl

@@ -1,0 +1,7 @@
+{
+  "corpus_version": "ddragon_7_11_0",
+  "query_count": 47,
+  "top_k": 10,
+  "modes": ["vector", "graph", "hybrid", "hybrid_expand", "hybrid_weighted", "semantic_first"],
+  "graph_weight": 0.5
+}

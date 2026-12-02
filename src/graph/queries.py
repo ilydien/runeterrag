@@ -247,6 +247,16 @@ def mentions_of(driver, card_code: str) -> list[dict[str, Any]]:
         ]
 
 
+def champion_spell(driver, card_code: str) -> list[dict[str, Any]]:
+    cypher = (
+        "MATCH (c:Card {cardCode: $card_code})"
+        "-[:ASSOCIATED_WITH {role: 'CHAMPION_SPELL'}]->(s:Card) "
+        "RETURN s"
+    )
+    with driver.session(database=config.NEO4J_DATABASE) as session:
+        return [dict(record["s"]) for record in session.run(cypher, card_code=card_code)]
+
+
 def main() -> None:
     logging.basicConfig(
         level=logging.INFO, format="%(levelname)s %(name)s: %(message)s"
