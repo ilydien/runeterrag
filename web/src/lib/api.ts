@@ -113,9 +113,20 @@ export interface ApiQueryCard {
   [key: string]: unknown;
 }
 
+import type { AnswerBlock } from './archive-engine';
+
+export type RetrievalMode =
+  | 'vector'
+  | 'graph'
+  | 'hybrid'
+  | 'hybrid_expand'
+  | 'semantic_first'
+  | 'hybrid_weighted';
+
 export interface ApiQueryResponse {
   query: string;
   answer: string;
+  answer_blocks?: AnswerBlock[];
   citations: string[];
   cards: ApiQueryCard[];
   evidence: Array<{
@@ -127,16 +138,20 @@ export interface ApiQueryResponse {
   }>;
   filters: Record<string, unknown>;
   llm_used: boolean;
+  answer_type: string;
+  retrieval_mode?: RetrievalMode;
 }
 
 export function queryApi(
   query: string,
   topK = 10,
   filters?: Record<string, unknown>,
+  retrievalMode: RetrievalMode = 'hybrid',
 ): Promise<ApiQueryResponse> {
   return apiPost<ApiQueryResponse>('/query', {
     query,
     top_k: topK,
     filters: filters ?? null,
+    retrieval_mode: retrievalMode,
   });
 }

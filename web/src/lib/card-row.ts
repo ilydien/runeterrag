@@ -82,8 +82,10 @@ export function cardRow(card: Card, catalog: Catalog, options: CardRowOptions = 
         <span class="card-row-tags">${keywordPills(card)}</span>
       </span>
       <span class="card-row-side">
-        <span class="card-row-cost">${escapeHtml(card.cost)}</span>
-        <span class="card-row-stats">${statsLabel(card)}</span>
+        <span class="card-row-cost"><b>${escapeHtml(card.cost)}</b><small>cost</small></span>
+        ${card.type === 'Unit'
+          ? `<span class="card-row-stats"><b>${escapeHtml(statsLabel(card))}</b><small>ATK / HP</small></span>`
+          : ''}
       </span>
     </button>
   `;

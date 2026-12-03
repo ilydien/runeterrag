@@ -17,9 +17,9 @@ benchmarks/
 ├─ queries.jsonl                 # core 47 query (dibekukan, identik v0.1)
 ├─ queries_v0.2.jsonl            # core 47 + 47 ekstensi
 ├─ metrics.py                    # Recall, Precision, MRR, nDCG, evidence
-├─ run.py                        # runner A1/A2/A4 + intent_aware
-├─ baselines/v0.1/               # snapshot sebelum graph routing
-├─ baselines/v0.2/               # snapshot setelah graph routing
+├─ run.py                        # runner semua mode retrieval statis
+├─ baselines/v0.1/               # snapshot core 47
+├─ baselines/v0.2/               # snapshot extended 94
 └─ results/                      # output, tidak di-commit
 ```
 
@@ -66,7 +66,7 @@ Query ekstensi, dibatasi split tertentu:
 
 ```bash
 python -m benchmarks.run --queries benchmarks/queries_v0.2.jsonl --mode all --top-k 10
-python -m benchmarks.run --queries benchmarks/queries_v0.2.jsonl --split evaluation --mode intent_aware
+python -m benchmarks.run --queries benchmarks/queries_v0.2.jsonl --split evaluation --mode vector
 ```
 
 Di Docker, benchmark bisa dijalankan dari image API sambil me-mount repo:
@@ -87,20 +87,6 @@ docker compose run --rm \
 | `hybrid_expand` | hybrid + post-fusion 1-hop expansion |
 | `hybrid_weighted` | weighted RRF, graph weight 0.5 |
 | `semantic_first` | vector seeds -> graph related 1-hop |
-| `intent_aware` | routing graph/vector berdasarkan intent |
-
-## Routing intent_aware
-
-| Intent | Contoh | Jalur |
-|---|---|---|
-| `structured` | `unit Ionia cost <= 2` | graph attributes |
-| `keyword` | `kartu dengan keyword Elusive` | graph attributes |
-| `references` | `kartu yang menyebut Living Shadow` | graph `mentions_of()` |
-| `level_up` | `level 2 dari Yasuo` | graph `LEVELS_INTO` |
-| `champion_spell` | `spell champion dari Yasuo` | graph `CHAMPION_SPELL` |
-| `semantic` | `kartu yang membekukan musuh` | vector |
-| `mixed` | `unit Freljord yang membekukan musuh` | vector ber-filter + graph expansion |
-| `out_of_scope` | `counter deck Lurk` | abstain |
 
 ## Metrik
 
@@ -135,7 +121,6 @@ Core 47 query:
 | hybrid_expand | 0.465 | 0.579 | 0.709 | 0.710 | 97 ms |
 | hybrid_weighted | 0.507 | 0.671 | 0.817 | 0.816 | 87 ms |
 | semantic_first | 0.456 | 0.560 | 0.814 | 0.721 | 84 ms |
-| **intent_aware** | **0.523** | **0.690** | **0.943** | **0.893** | **9 ms** |
 
 Extended 94 query:
 
@@ -147,22 +132,19 @@ Extended 94 query:
 | hybrid_expand | 0.572 | 0.399 | 0.612 | 0.617 | 0.369 | 103 ms |
 | hybrid_weighted | 0.632 | 0.474 | 0.706 | 0.706 | 0.381 | 95 ms |
 | semantic_first | 0.589 | 0.404 | 0.704 | 0.648 | 0.345 | 90 ms |
-| **intent_aware** | **0.700** | **0.532** | **0.934** | **0.886** | **0.500** | **5 ms** |
 
 Interpretasi:
 
 - Vector-only kuat pada semantic dan cross-lingual karena labelnya memang
   dibentuk dari aturan teks.
-- Graph-only setara pada filter dan keyword, sangat cepat (p50 9-11 ms),
-  tetapi nol pada references dan semantic tanpa routing.
+- Graph-only setara pada filter dan keyword, sangat cepat (p50 9-11 ms), tetapi
+  nol pada references dan semantic karena mode graph generik tidak diarahkan ke
+  edge atau fungsi yang tepat.
 - RRF dengan bobot sama menurunkan vector pada query semantic. Weighted RRF
-  mengembalikannya ke level vector.
-- Routing mengangkat kategori yang memang butuh relasi: references
-  nDCG 0.560 -> 1.000, variant 0.741 -> 0.987.
-- Pada kategori semantic dan cross-lingual, `intent_aware` hampir setara
-  dengan vector pada v0.2 (0.503 berbanding 0.482; 0.597 berbanding 0.591).
-  Itu bukan kemenangan graph. Pada v0.3, semantic justru 0.118 berbanding
-  0.148.
+  mengembalikannya ke level vector, bukan di atasnya.
+- Graph-only tidak lebih baik pada keluarga query tambahan v0.3: `mention`
+  0.000 berbanding vector 0.728, `variant` 0.663 berbanding 0.771, dan
+  `semantic` 0.000 berbanding 0.148.
 - Expansion tidak mengubah ranking (`MRR` sama), tetapi menaikkan
   `evidence_recall` 0.572 -> 0.589 dan `context_size` 9.1 -> 14.5.
 
@@ -212,10 +194,10 @@ Hasil top-10, 124 query yang bisa dijawab:
 | hybrid | 0,560 |
 | hybrid_weighted | 0,681 |
 | semantic_first | 0,622 |
-| intent_aware | 0,837 |
 
-Pada subset v0.2, intent_aware tetap 0,886. Pada 40 query tambahan, 0,735.
-Keluarga `semantic` turun ke 0,118 berbanding vector 0,148 pada 12 query yang
+Pada subset v0.2 vector 0,718 dan hybrid_weighted 0,706; pada 40 query
+tambahan vector 0,621 dan hybrid_weighted 0,628, sehingga selisihnya kecil dan
+berbalik arah. Keluarga `semantic` turun ke 0,118 berbanding vector 0,148 pada 12 query yang
 hanya membentuk lima cluster. Sebagian parafrase masih memuat petunjuk
 leksikal, jadi ini bukan uji "tanpa kata kunci" yang murni. Tujuh cluster juga
 muncul di kedua split.

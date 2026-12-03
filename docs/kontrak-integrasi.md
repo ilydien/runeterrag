@@ -205,18 +205,18 @@ hybrid_search(query: str, top_k: int = 10) -> list[dict]
 Merge memakai **Reciprocal Rank Fusion** (`src/retrieval/hybrid.py`), dedupe by `card_code`.
 Graph harus menyediakan ranked candidate list, bukan sekadar `ORDER BY cost, name`.
 
-### Routing (Kesan)
+### Mode retrieval
 
 ```python
-intent_aware_search(query: str, top_k: int = 10, filters: dict | None = None) -> list[dict]
+retrieve(query: str, mode: str, top_k: int = 10) -> list[dict]
 ```
 
-Router deterministik (`src/retrieval/intent.py`, `src/retrieval/router.py`) memilih
-jalur: graph attributes untuk filter, `REFERENCES` untuk "kartu yang menyebut X",
-`ASSOCIATED_WITH` (`LEVELS_INTO`, `CHAMPION_SPELL`) untuk relasi champion, vector
-untuk semantic dan cross-lingual, serta vector ber-filter + graph expansion untuk
-query campuran. `POST /query` memakai router ini; `POST /hybrid/search` tetap
-memakai RRF statis sebagai baseline.
+Mode yang tersedia: `vector`, `graph`, `hybrid`, `hybrid_expand`,
+`semantic_first`, dan `hybrid_weighted`. Tidak ada router yang memilih mode
+otomatis. `POST /query` menerima `retrieval_mode` dari pengguna, sedangkan
+`POST /hybrid/search` memakai RRF statis sebagai baseline. Kode
+`src/retrieval/router.py` dan mode `intent_aware` tetap disimpan hanya untuk
+mereproduksi artefak benchmark lama, bukan bagian dari demo atau klaim.
 
 ## 5. Endpoint API
 

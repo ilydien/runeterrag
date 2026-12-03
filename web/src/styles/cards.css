@@ -16,7 +16,7 @@
   display: grid;
   width: 100%;
   margin: 0;
-  padding: 0.72rem 0;
+  padding: 0.85rem 0;
   border: 0;
   border-bottom: 1px solid var(--line);
   border-radius: 0;
@@ -39,7 +39,7 @@
 
 .card-row-media {
   display: block;
-  width: 58px;
+  width: 66px;
   aspect-ratio: 192 / 289;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -57,8 +57,8 @@
 /* Chat evidence row */
 
 .card-row--chat {
-  grid-template-columns: 58px minmax(0, 1fr) auto;
-  gap: 0.75rem;
+  grid-template-columns: 66px minmax(0, 1fr) auto;
+  gap: 0.9rem;
   align-items: start;
 }
 
@@ -78,22 +78,23 @@
 .card-row-name {
   color: var(--parchment);
   font-family: var(--serif);
-  font-size: 1.06rem;
+  font-size: 1.14rem;
   font-weight: 600;
-  line-height: 1.15;
+  line-height: 1.2;
 }
 
 .card-row-code {
   color: var(--mist);
-  font-size: 0.56rem;
-  letter-spacing: 0.1em;
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .card-row-meta {
   color: var(--mist);
-  font-size: 0.59rem;
-  letter-spacing: 0.04em;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  letter-spacing: 0.03em;
 }
 
 .card-row-ability {
@@ -102,10 +103,10 @@
   overflow: hidden;
   color: var(--moon-dim);
   font-family: var(--serif);
-  font-size: 0.83rem;
-  line-height: 1.38;
+  font-size: 0.94rem;
+  line-height: 1.52;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
 }
 
 .card-row-tags {
@@ -118,28 +119,44 @@
 .card-row-side {
   display: grid;
   justify-items: end;
-  gap: 0.28rem;
-  min-width: 2.4rem;
+  gap: 0.45rem;
+  min-width: 4.4rem;
 }
 
 .card-row-cost {
-  display: grid;
-  place-items: center;
-  width: 1.65rem;
-  height: 1.65rem;
-  border: 1px solid rgba(200, 177, 138, 0.45);
-  border-radius: 50%;
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
   color: var(--parchment);
   font-family: var(--display);
-  font-size: 0.74rem;
+}
+
+.card-row-cost b {
+  color: var(--gold);
+  font-size: 1.0rem;
+  font-weight: 500;
+}
+
+.card-row-cost small,
+.card-row-stats small {
+  color: var(--mist);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .card-row-stats {
+  display: grid;
+  justify-items: end;
+  gap: 0.02rem;
   color: var(--silver-mist);
   font-family: var(--display);
-  font-size: 0.6rem;
-  letter-spacing: 0.06em;
   white-space: nowrap;
+}
+
+.card-row-stats b {
+  font-size: 0.72rem;
+  font-weight: 500;
 }
 
 /* Atlas table row */

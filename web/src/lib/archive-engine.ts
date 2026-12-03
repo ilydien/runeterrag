@@ -9,6 +9,13 @@ import {
 
 export type ArchiveAnswerKind = 'keyword' | 'cards' | 'aggregate' | 'error';
 
+export interface AnswerBlock {
+  type: 'paragraph' | 'heading' | 'kv' | 'text' | 'bullets';
+  text?: string;
+  title?: string;
+  items?: string[] | Array<{ label: string; value: string | number }>;
+}
+
 export interface ArchiveAnswer {
   kind: ArchiveAnswerKind;
   title: string;
@@ -24,6 +31,9 @@ export interface ArchiveAnswer {
   filterKeyword?: string;
   filterType?: string;
   filterMaxCost?: number;
+  blocks?: AnswerBlock[];
+  source?: 'api' | 'local';
+  retrievalMode?: string;
 }
 
 const STOPWORDS = new Set([
@@ -207,8 +217,8 @@ function regionRows(catalog: Catalog): { key: string; count: number }[] {
 function errorAnswer(query: string): ArchiveAnswer {
   return {
     kind: 'error',
-    title: 'No thread found',
-    summary: `No cards matched “${query}”. Try a card name, a keyword, a region, or a simpler phrase.`,
+    title: 'Tidak ditemukan',
+    summary: `Tidak ada kartu yang cocok dengan “${query}”. Coba nama kartu, keyword, region, atau frasa yang lebih sederhana.`,
     cards: [],
     total: 0,
     query,
@@ -224,8 +234,8 @@ export function answerQuery(catalog: Catalog, rawQuery: string): ArchiveAnswer {
     const rows = regionRows(catalog);
     return {
       kind: 'aggregate',
-      title: 'Cards by region',
-      summary: `${formatNumber(catalog.cards.length)} cards spread across ${rows.length} regions.`,
+      title: 'Kartu per region',
+      summary: `${formatNumber(catalog.cards.length)} kartu tersebar di ${rows.length} region.`,
       cards: [],
       total: catalog.cards.length,
       rows,
@@ -257,8 +267,8 @@ export function answerQuery(catalog: Catalog, rawQuery: string): ArchiveAnswer {
         const displayPhrase = phrase.replace(/\b[a-z]/g, (character) => character.toUpperCase());
         return {
           kind: 'cards',
-          title: `Cards that reference “${displayPhrase}”`,
-          summary: `${formatNumber(matches.length)} cards mention this thread in their card text.`,
+          title: `Kartu yang menyebut “${displayPhrase}”`,
+          summary: `${formatNumber(matches.length)} kartu menyebut “${displayPhrase}” di teks kartunya.`,
           cards,
           total: matches.length,
           query,
@@ -321,7 +331,7 @@ export function answerQuery(catalog: Catalog, rawQuery: string): ArchiveAnswer {
     return {
       kind: 'keyword',
       title: context.join(' · '),
-      summary: `${formatNumber(cards.length)} cards match. ${keywordHit.description}`,
+      summary: `${formatNumber(cards.length)} kartu cocok. ${keywordHit.description}`,
       keyword: keywordHit,
       cards: cards.slice(0, 12),
       total: cards.length,
@@ -349,8 +359,8 @@ export function answerQuery(catalog: Catalog, rawQuery: string): ArchiveAnswer {
       .join(' · ');
     return {
       kind: 'cards',
-      title: title || 'Filtered cards',
-      summary: `${formatNumber(cards.length)} cards match this filter.`,
+      title: title || 'Kartu terfilter',
+      summary: `${formatNumber(cards.length)} kartu cocok dengan filter ini.`,
       cards: cards.slice(0, 12),
       total: cards.length,
       query,
@@ -364,8 +374,8 @@ export function answerQuery(catalog: Catalog, rawQuery: string): ArchiveAnswer {
   if (matches.length) {
     return {
       kind: 'cards',
-      title: `Results for “${query}”`,
-      summary: `${formatNumber(matches.length)} cards matched this search.`,
+      title: `Hasil untuk “${query}”`,
+      summary: `${formatNumber(matches.length)} kartu cocok dengan pencarian ini.`,
       cards: matches.slice(0, 12),
       total: matches.length,
       query,

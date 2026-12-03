@@ -1,3 +1,5 @@
+> Arsip historis. Angka dan mode `intent_aware` di bawah dipakai untuk mereproduksi artefak beku, bukan klaim atau perilaku demo saat ini.
+
 # Baseline v0.2: intent-aware routing
 
 Snapshot setelah graph routing `REFERENCES` dan `ASSOCIATED_WITH` ditambahkan.

@@ -10,7 +10,7 @@ ke eksperimen generation, lalu ke batas klaim.
 
 ```text
 01_data.ipynb          profil korpus, query, label, dan split
-02_retrieval.ipynb     R1-R7, A1-A5, dan benchmark v0.3
+02_retrieval.ipynb     A1-A4 dan benchmark v0.3
 00_finetune.ipynb      QLoRA, GPU, hanya saat melatih ulang
 03_generation.ipynb    G0-G4 dan B1-B4
 04_evaluation.ipynb    grounding, claim support, dan P1 context filtering

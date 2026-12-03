@@ -4,7 +4,7 @@ SHELL := /bin/bash
 LLM_BASE_URL ?= http://localhost:11434/v1
 LLM_MODEL ?= qwen2.5:3b-instruct
 
-.PHONY: help up web web-assets down logs ps extract load-graph load-vector load-vector-recreate vector-verify snapshot-vector restore-vector benchmark-build benchmark-extended benchmark-build-v03 benchmark-v03 benchmark notebooks-install notebooks-run manifest-build manifest-verify conditions-build conditions-verify conditions-finalize validate rag-export rag-generate rag-evaluate rag-train-data rag-train rag-b2-control rag-b3 verify reset-graph test shell
+.PHONY: help up web web-assets down logs ps extract load-graph load-vector load-vector-recreate vector-verify snapshot-vector restore-vector benchmark-build benchmark-extended benchmark-build-v03 benchmark-v03 benchmark notebooks-install notebooks-run fetch-card-images manifest-build manifest-verify conditions-build conditions-verify conditions-finalize validate rag-export rag-generate rag-evaluate rag-train-data rag-train rag-b2-control rag-b3 verify reset-graph test shell
 
 help:
 > @echo "RuneTerraG - perintah utama"
@@ -85,6 +85,10 @@ benchmark-build-v03:
 
 benchmark-v03:
 > docker compose run --rm -v "$(PWD):/app" -w /app api python -m benchmarks.run --queries benchmarks/queries_v0.3.jsonl --output benchmarks/results/v0.3.json --top-k 10
+
+fetch-card-images:
+> python3 scripts/fetch_card_images.py --workers 8 --refresh-thumbnails
+> python3 web/scripts/prepare-assets.py
 
 notebooks-install:
 > uv pip install --python .venv/bin/python -r requirements-notebooks.txt

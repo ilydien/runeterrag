@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -23,11 +23,10 @@ from fastapi.responses import JSONResponse
 from neo4j import GraphDatabase
 from pydantic import BaseModel, Field
 
-from src.api import llm
+from src.answer.pipeline import answer_query
 from src.common import config
 from src.graph import queries
 from src.retrieval.hybrid import hybrid_search
-from src.retrieval.router import intent_aware_search
 from src.retrieval.intent import parse_query_filters
 
 
@@ -56,6 +55,14 @@ class QueryRequest(BaseModel):
     query: str = Field(..., min_length=1)
     top_k: int = Field(default=10, ge=1, le=50)
     filters: dict[str, Any] | None = None
+    retrieval_mode: Literal[
+        "vector",
+        "graph",
+        "hybrid",
+        "hybrid_expand",
+        "semantic_first",
+        "hybrid_weighted",
+    ] = "hybrid"
 
 
 @app.get("/health")
@@ -291,34 +298,6 @@ def aggregate_cards(
         raise HTTPException(status_code=503, detail=f"Neo4j error: {exc}") from exc
 
 
-def _fallback_answer(query: str, cards: list[dict[str, Any]]) -> str:
-    if not cards:
-        return (
-            f"Tidak ada kartu yang cukup relevan untuk pertanyaan \"{query}\". "
-            "Coba sebutkan nama kartu, keyword, region, atau batas biaya."
-        )
-    top = cards[:5]
-    listing = ", ".join(
-        f"{card.get('name')} ({card.get('cardCode') or card.get('card_code')})"
-        for card in top
-        if card.get("name")
-    )
-    route_labels = {
-        "graph_references": "relasi REFERENCES di graph",
-        "graph_level_up": "relasi ASSOCIATED_WITH role LEVELS_INTO",
-        "graph_champion_spell": "relasi ASSOCIATED_WITH role CHAMPION_SPELL",
-        "graph_attributes": "filter atribut di graph",
-        "vector_fallback": "pencarian vector semantik",
-    }
-    route = str((cards[0] or {}).get("_route") or "")
-    source = route_labels.get(route, "pencarian hybrid graph dan vector")
-    return (
-        f"Berdasarkan {source}, kandidat paling relevan "
-        f"untuk \"{query}\" adalah {listing}. "
-        f"Total kandidat yang dikembalikan: {len(cards)}."
-    )
-
-
 def _compact_evidence(cards: list[dict[str, Any]]) -> list[dict[str, Any]]:
     evidence: list[dict[str, Any]] = []
     for card in cards:
@@ -335,29 +314,6 @@ def _compact_evidence(cards: list[dict[str, Any]]) -> list[dict[str, Any]]:
             }
         )
     return evidence
-
-
-def _answer_response(
-    query: str,
-    cards: list[dict[str, Any]],
-    filters: dict[str, Any] | None,
-) -> dict[str, Any]:
-    generated = llm.generate_answer(query, cards)
-    answer = generated or _fallback_answer(query, cards)
-    citations = [
-        card.get("cardCode") or card.get("card_code")
-        for card in cards
-        if card.get("cardCode") or card.get("card_code")
-    ]
-    return {
-        "query": query,
-        "answer": answer,
-        "citations": citations,
-        "cards": cards,
-        "evidence": _compact_evidence(cards),
-        "filters": filters or {},
-        "llm_used": generated is not None,
-    }
 
 
 @app.post("/vector/search")
@@ -407,15 +363,34 @@ def hybrid_search_endpoint(payload: QueryRequest, request: Request):
 def hybrid_query(payload: QueryRequest, request: Request):
     filters = {**parse_query_filters(payload.query), **(payload.filters or {})}
     try:
-        cards = intent_aware_search(
+        result = answer_query(
             payload.query,
-            top_k=payload.top_k,
-            filters=filters,
+            filters,
             driver=request.app.state.driver,
+            top_k=payload.top_k,
+            retrieval_mode=payload.retrieval_mode,
         )
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(
             status_code=503,
-            detail=f"Retrieval error: {exc}",
+            detail=f"Answer pipeline error: {exc}",
         ) from exc
-    return _answer_response(payload.query, cards, filters)
+
+    citations = [
+        card.get("cardCode") or card.get("card_code")
+        for card in result.cards
+        if card.get("cardCode") or card.get("card_code")
+    ]
+    return {
+        "query": payload.query,
+        "answer": result.answer,
+        "answer_blocks": result.blocks,
+        "citations": citations,
+        "cards": result.cards,
+        "evidence": _compact_evidence(result.cards),
+        "filters": result.filters,
+        "llm_used": result.llm_used,
+        "answer_type": result.answer_type,
+        "route": result.route,
+        "retrieval_mode": result.retrieval_mode,
+    }
