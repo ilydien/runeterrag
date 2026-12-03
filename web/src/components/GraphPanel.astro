@@ -1,0 +1,37 @@
+<section class="graph-panel" aria-label="Knowledge graph">
+  <header class="panel-head">
+    <div class="panel-title">
+      <p class="panel-kicker">Knowledge graph</p>
+      <h2 id="graph-title">Archive overview</h2>
+      <p id="graph-subtitle" class="panel-subtitle">Loading the archive…</p>
+    </div>
+    <div class="graph-tools" aria-label="Graph controls">
+      <button class="icon-btn" type="button" data-graph-action="overview" title="Show overview">Overview</button>
+      <button class="icon-btn" type="button" data-graph-action="fit" title="Fit graph">Fit</button>
+      <button class="icon-btn icon-btn--square" type="button" data-graph-action="out" aria-label="Zoom out">−</button>
+      <button class="icon-btn icon-btn--square" type="button" data-graph-action="in" aria-label="Zoom in">+</button>
+    </div>
+  </header>
+
+  <div class="graph-stage">
+    <div id="graph" class="graph-canvas" role="img" aria-label="Interactive knowledge graph of cards, regions, and keywords"></div>
+    <div id="graph-empty" class="graph-empty">Loading graph…</div>
+    <div id="graph-tooltip" class="graph-tooltip" hidden></div>
+
+    <div class="graph-legend" aria-label="Graph legend">
+      <span><i class="legend-dot legend-region"></i>Region</span>
+      <span><i class="legend-dot legend-champion"></i>Champion</span>
+      <span><i class="legend-dot legend-keyword"></i>Keyword</span>
+      <span><i class="legend-dot legend-card"></i>Card</span>
+    </div>
+
+    <div id="graph-selection" class="graph-selection" hidden>
+      <div>
+        <span id="graph-selection-kind" class="panel-kicker">Node</span>
+        <strong id="graph-selection-label">—</strong>
+      </div>
+      <button id="graph-selection-action" class="icon-btn" type="button">Open</button>
+      <button id="graph-selection-close" class="icon-btn icon-btn--square" type="button" aria-label="Clear selection">×</button>
+    </div>
+  </div>
+</section>

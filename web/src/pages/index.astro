@@ -1,0 +1,136 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/Hero.astro';
+import FeatureGrid from '../components/FeatureGrid.astro';
+import Atlas from '../components/Atlas.astro';
+import Method from '../components/Method.astro';
+---
+
+<BaseLayout>
+  <Hero />
+
+  <section class="section" id="workspace">
+    <div class="shell">
+      <div class="section-head">
+        <p class="eyebrow">01 · Start here</p>
+        <h2>Two ways into the archive.</h2>
+        <p>
+          Ask a question and see the cards that connect to it, or browse every card
+          at your own pace.
+        </p>
+      </div>
+
+      <div class="workspace-links">
+        <a class="workspace-link" href="/archive/">
+          <span class="workspace-index">A</span>
+          <span class="workspace-link-copy">
+            <h3>Ask the archive</h3>
+            <p>
+              A quiet place to ask about a card, a region, or a keyword. The archive
+              brings back the cards that fit and shows how they connect.
+            </p>
+            <span class="workspace-cta">Open Archive <span aria-hidden="true">→</span></span>
+          </span>
+        </a>
+
+        <a class="workspace-link" href="/atlas/">
+          <span class="workspace-index">B</span>
+          <span class="workspace-link-copy">
+            <h3>Browse the atlas</h3>
+            <p>
+              Every card in one place, with filters for region, set, type, rarity,
+              and cost. Open any card for its full details.
+            </p>
+            <span class="workspace-cta">Open Atlas <span aria-hidden="true">→</span></span>
+          </span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <FeatureGrid />
+  <Atlas />
+  <Method />
+
+  <section class="quote">
+    <blockquote>“Every card has a story. Every connection leaves a trail.”</blockquote>
+    <cite>RuneTerraG</cite>
+  </section>
+</BaseLayout>
+
+<style>
+  .workspace-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+  }
+
+  .workspace-link {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: 1rem;
+    padding: 1.6rem 2rem 1.6rem 0;
+    border-right: 1px solid var(--line);
+  }
+
+  .workspace-link:last-child {
+    padding-left: 2rem;
+    padding-right: 0;
+    border-right: 0;
+  }
+
+  .workspace-index {
+    color: var(--gold);
+    font-family: var(--display);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+  }
+
+  .workspace-link-copy {
+    display: grid;
+    gap: 0.45rem;
+    align-content: start;
+  }
+
+  .workspace-link h3 {
+    color: var(--parchment);
+    font-size: 1.65rem;
+    transition: color 180ms ease;
+  }
+
+  .workspace-link p {
+    max-width: 46ch;
+    color: var(--moon-dim);
+    font-size: 0.9rem;
+  }
+
+  .workspace-cta {
+    margin-top: 0.35rem;
+    color: var(--gold);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .workspace-link:hover h3 {
+    color: var(--gold);
+  }
+
+  @media (max-width: 760px) {
+    .workspace-links {
+      grid-template-columns: 1fr;
+    }
+
+    .workspace-link,
+    .workspace-link:last-child {
+      padding: 1.2rem 0;
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .workspace-link:last-child {
+      border-bottom: 0;
+    }
+  }
+</style>

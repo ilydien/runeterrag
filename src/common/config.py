@@ -1,4 +1,4 @@
-"""Konfigurasi terpusat untuk RuneTerraRAG.
+"""Konfigurasi terpusat untuk RuneTerraG.
 
 Semua path dan kredensial dibaca dari environment variable agar aman
 dipakai baik saat run lokal maupun di dalam Docker Compose.
@@ -39,3 +39,12 @@ DEFAULT_PATCH = os.getenv("DATA_PATCH", "7_11_0")
 
 QDRANT_URL = os.getenv("QDRANT_URL", "http://localhost:6333")
 QDRANT_COLLECTION = os.getenv("QDRANT_COLLECTION", "cards")
+EMBEDDING_MODEL = os.getenv(
+    "EMBEDDING_MODEL", "intfloat/multilingual-e5-large"
+)
+EMBEDDING_DIM = int(os.getenv("EMBEDDING_DIM", "1024"))
+
+LLM_API_KEY = os.getenv("LLM_API_KEY", "")
+LLM_MODEL = os.getenv("LLM_MODEL", "")
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1")
+LLM_TIMEOUT = int(os.getenv("LLM_TIMEOUT", "45"))

@@ -1,11 +1,12 @@
-# RuneTerraRAG
+# RuneTerraG
 
 Hybrid Graph RAG untuk dataset **Legends of Runeterra (LoR) Data Dragon**.
 Proyek ini menggabungkan **Neo4j** (graph), **Qdrant** (vector), dan **FastAPI**
 sebagai kerangka integrasi.
 
-> Status: scaffold awal. Bagian graph ingestion sudah diimplementasikan;
-> vector ingestion dan hybrid retrieval masih stub untuk dikerjakan Yuda & Kesan.
+> Status: graph, vector, hybrid retrieval, API, dan web UI sudah terintegrasi.
+> LLM bersifat opsional; tanpa API key, sistem memakai jawaban deterministik
+> berbasis bukti retrieval.
 
 ## Cakupan data
 
@@ -19,24 +20,75 @@ sebagai kerangka integrasi.
 cp .env.example .env
 make up              # Neo4j + Qdrant
 make load-graph      # ekstrak + load graph
+make load-vector     # embedding + upsert Qdrant
+make vector-verify   # validasi collection Qdrant
 make verify          # validasi graph
+make web             # API + web UI
 ```
 
 Neo4j Browser: http://localhost:7474 (user `neo4j`, password dari `.env`).
-API: http://localhost:8000/docs (setelah `docker compose up api`).
+API: http://localhost:8000/docs.
+Web: http://localhost:3000.
+
+## Web UI (preview)
+
+UI ada di `web/` (Astro):
+
+- `/` — landing, architecture, ringkasan atlas, method
+- `/archive` — graph knowledge di kiri + chat oracle di kanan
+- `/atlas` — gallery 2.512 kartu dengan filter region/set/type/rarity/format/mana, search, dan sort
+- `/docs` — penjelasan arsitektur, status, dan pembuat proyek
+
+Halaman `/archive` memakai API hybrid (`POST /query`) untuk jawaban dan bukti
+graph. Jika API tidak tersedia, UI jatuh ke katalog lokal sebagai fallback.
+Halaman `/atlas` tetap memakai katalog statis agar filter 2.512 kartu tetap
+cepat. Nginx mem-proxy `/api` ke service `api:8000`, sehingga tidak ada
+perbedaan port antara web dan API.
+
+Asset turunan **tidak di-commit** ke Git. Jika `data/image` tidak tersedia,
+`prepare-assets.py` membuat thumbnail placeholder agar clean clone tetap bisa
+build dan menampilkan kartu.
+
+```bash
+# generate web/public/data/*.json + web/public/cards/*.webp
+python3 web/scripts/prepare-assets.py
+
+# build API + web
+make web
+# buka http://localhost:3000
+```
+
+Atau jalankan lokal:
+
+```bash
+cd web
+npm install
+npm run prepare:assets
+npm run dev
+```
+
+Detail: `web/src/pages/archive.astro`, `web/src/pages/atlas.astro`,
+`web/src/lib/catalog.ts`, `web/src/lib/archive-engine.ts`,
+`web/src/lib/graph.ts`, dan `web/src/styles/global.css` untuk palet/tipografi.
+Tidak memakai JetBrains Mono.
 
 ## Perintah Make
 
 | Perintah | Fungsi |
 |---|---|
 | `make up` | jalankan Neo4j + Qdrant |
+| `make web` | build + jalankan UI Astro di port 3000 |
 | `make extract` | ekstrak `latest` → `data/processed/` |
 | `make load-graph` | ekstrak (jika perlu) + load ke Neo4j |
-| `make load-vector` | load vektor (Yuda) |
+| `make load-vector` | embedding `cards.jsonl` + upsert Qdrant |
+| `make load-vector-recreate` | drop collection lalu rebuild dari awal |
+| `make vector-verify` | validasi jumlah dan identitas collection Qdrant |
 | `make verify` | validasi isi graph |
 | `make reset-graph` | hapus semua node/edge |
 | `make down` | hentikan semua service |
 | `make test` | jalankan pytest lokal |
+| `make validate` | validasi manifest, kontrak 2x2, kohort, retrieval, filter, dan klaim dokumen |
+| `make manifest-verify` | verifikasi checksum artefak beku |
 
 ## Run lokal (tanpa Docker)
 
@@ -52,6 +104,11 @@ export PROCESSED_DIR=./data/processed
 python -m src.graph.extract
 python -m src.graph.load
 python -m src.graph.validate
+
+pip install -r requirements-vector.txt
+python -m src.vector.load --recreate
+python -m src.vector.validate
+python -m src.vector.search "kartu yang membekukan musuh"
 ```
 
 ## Struktur repo
@@ -71,9 +128,10 @@ python -m src.graph.validate
 ├─ src/
 │  ├─ common/                 # config, model, text helper
 │  ├─ graph/                  # extract, load, queries, validate, reset
-│  ├─ vector/                 # stub Yuda
-│  ├─ retrieval/              # RRF + stub hybrid (Kesan)
-│  └─ api/                    # FastAPI skeleton
+│  ├─ vector/                 # teks embedding, schema, ingest, search
+│  ├─ retrieval/              # intent, graph ranking, RRF, hybrid
+│  └─ api/                    # FastAPI, LLM adapter
+├─ web/                       # Astro UI + nginx proxy
 ├─ tests/
 └─ docs/
    ├─ kontrak-integrasi.md
@@ -96,9 +154,183 @@ python -m src.graph.validate
 (Card)-[:MENTIONS_TERM {count}]->(VocabTerm)
 ```
 
+## Vector retrieval
+
+- Collection Qdrant: `cards`
+- Model: `intfloat/multilingual-e5-large` (1024 dimensi, cosine)
+- Prefix E5: `passage:` saat indexing, `query:` saat search
+- Identitas: `card_code` di payload, UUID5 deterministik dari `cardCode`
+- Teks embedding berlabel, bukan pipe-separated
+- `Missing Translation` dibuang dari keyword untuk kebutuhan vector
+- Flavor text tetap di graph, belum di-embed pada v1
+
+Payload penting: `card_code`, `name`, `type`, `supertype`, `regions`,
+`keywords`, `subtypes`, `formats`, `cost`, `attack`, `health`, `set`,
+`rarity`, `collectible`, `has_native_text`, `has_embedding_text`,
+`text_status`, `patch`, `embedding_model`, `text_hash`.
+
+Manifest ingestion ditulis ke `data/processed/vector_manifest.json`.
+
+## API
+
+Endpoint utama:
+
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | `/health` | cek Neo4j dan Qdrant |
+| GET | `/search` | pencarian graph |
+| POST | `/vector/search` | pencarian vector |
+| POST | `/hybrid/search` | graph + vector + RRF |
+| POST | `/query` | jawaban hybrid dengan sitasi `cardCode` |
+
+`/query` memakai LLM jika `LLM_API_KEY`, `LLM_MODEL`, dan `LLM_BASE_URL` diisi.
+Tanpa key, API tetap menjawab memakai ringkasan deterministik berbasis bukti.
+
+## Benchmark
+
+Benchmark silver-standard ada di `benchmarks/`.
+
+```bash
+make benchmark-build      # core 47 query -> benchmarks/queries.jsonl
+make benchmark-extended   # core + ekstensi -> benchmarks/queries_v0.2.jsonl
+make benchmark            # jalankan semua mode pada query core
+make benchmark-build-v03  # v0.2 + 46 query baru -> queries_v0.3.jsonl
+make benchmark-v03        # jalankan semua mode pada v0.3
+```
+
+Mode:
+
+```text
+vector
+graph
+hybrid
+hybrid_expand
+hybrid_weighted
+semantic_first
+intent_aware
+```
+
+`intent_aware` memilih retriever berdasarkan intent: graph attributes untuk
+filter, `REFERENCES` untuk "kartu yang menyebut X", `ASSOCIATED_WITH` untuk
+level-up dan champion spell, vector untuk semantic dan cross-lingual, serta
+vector ber-filter + graph expansion untuk query campuran.
+
+Metrik retrieval: Recall@K, Precision@K, MRR, nDCG@K, latency p50/p95.
+Metrik evidence: evidence recall/precision/completeness, context size.
+
+Hasil v0.2 (top-10, silver labels):
+
+```text
+core 47 query           ext 94 query
+vector          nDCG 0.821   nDCG 0.718
+graph           nDCG 0.600   nDCG 0.494
+hybrid          nDCG 0.710   nDCG 0.617
+hybrid_weighted nDCG 0.816   nDCG 0.706
+intent_aware    nDCG 0.893   nDCG 0.886
+```
+
+Routing mengangkat query yang bisa dijawab graph: `mention` nDCG 0.560 ->
+1.000 dan `variant` 0.741 -> 0.987 pada v0.2. Pada kategori semantic, vector
+0.482 dan intent-aware 0.503; pada cross-lingual 0.591 dan 0.597. Jadi hasilnya
+hampir setara pada v0.2, bukan bukti keunggulan graph. Istilah "relasional"
+tidak dipakai lagi sebagai nama keluarga; yang dimaksud adalah 14 level-up dan
+14 champion spell.
+
+Hasil v0.3 (140 query, 124 bisa dijawab, top-10, silver labels):
+
+```text
+vector          nDCG 0.687
+graph           nDCG 0.463
+hybrid          nDCG 0.560
+hybrid_weighted nDCG 0.681
+intent_aware    nDCG 0.837
+```
+
+Pada subset v0.2, intent_aware tetap 0.886. Pada 40 query tambahan, 0.735.
+Keluarga `semantic` turun ke 0.118 berbanding vector 0.148. Sebagian parafrase
+masih memuat petunjuk leksikal, dan 12 query semantic hanya membentuk lima
+cluster, jadi ini bukan uji generalisasi semantik yang independen. Detail:
+`benchmarks/README.md`.
+
+Label dibuat dari aturan deterministik, markup, associated role, dan aturan
+teks. Label semantic effect masih silver dan belum divalidasi ahli. Detail dan
+batasan: `benchmarks/README.md` dan `benchmarks/baselines/v0.2/README.md`.
+
+## Generasi jawaban lokal
+
+Retrieval dan generasi dipisah supaya jawaban bisa dibekukan sebagai artefak.
+Retrieval tetap di mesin ini; generasi memakai endpoint OpenAI-compatible, di
+sini Ollama dengan Qwen2.5-3B-Instruct.
+
+Pasang Ollama tanpa root:
+
+```bash
+mkdir -p ~/opt/ollama && cd ~/opt/ollama
+curl -fL -o ollama.tar.zst \
+  https://github.com/ollama/ollama/releases/latest/download/ollama-linux-amd64.tar.zst
+tar --zstd -xf ollama.tar.zst && rm ollama.tar.zst
+```
+
+Jalankan dan ambil model:
+
+```bash
+./scripts/ollama-local.sh start
+./scripts/ollama-local.sh pull qwen2.5:3b-instruct
+```
+
+Hasil B2 (base model, tanpa fine-tuning):
+
+```bash
+make rag-export
+make rag-generate LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=qwen2.5:3b-instruct
+make rag-evaluate
+```
+
+Untuk container API yang ingin memakai LLM lokal, isi `.env`:
+
+```text
+LLM_BASE_URL=http://host.docker.internal:11434/v1
+LLM_MODEL=qwen2.5:3b-instruct
+LLM_API_KEY=local
+```
+
+Detail dan batasan: `benchmarks/rag/README.md`.
+
+## Handoff vector
+
+Vector yang sudah jadi dibagikan sebagai **snapshot Qdrant** lewat GitHub
+Release, bukan di-commit ke Git.
+
+```text
+Release tag: vectors-7_11_0-e5large-v1
+Asset: runeterra-cards-7_11_0-e5large-v1.snapshot
+Asset: runeterra-cards-7_11_0-e5large-v1.sha256
+Asset: vector_manifest.json
+```
+
+Membuat snapshot dari collection lokal:
+
+```bash
+make snapshot-vector
+```
+
+Restore snapshot di mesin lain:
+
+```bash
+make restore-vector SNAPSHOT=runeterra-cards-7_11_0-e5large-v1.snapshot
+make vector-verify
+```
+
+Panduan lengkap: `docs/handoff-vector.md`.
+
+Snapshot hanya menggantikan embedding corpus. Query tetap membutuhkan model
+`intfloat/multilingual-e5-large`.
+
 ## Catatan data penting
 
 - 183 kartu tanpa `descriptionRaw` (179 vanilla + 4 placeholder).
+- 43 kartu punya keyword `Missing Translation` (23 collectible). Graph masih
+  menyimpannya; vector membuangnya dari teks dan payload keyword.
 - 12 champion level 1 tanpa teks (Darius, Lucian, Lux, Fiora, Jinx,
   Tryndamere, Kalista, Thresh, Nautilus, Sivir, LeBlanc, Pantheon).
 - 4 placeholder: `02BW041`, `02BW030T4`, `06SH008`, `06SH010`.

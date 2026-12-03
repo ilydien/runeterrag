@@ -1,0 +1,11 @@
+{
+  "corpus_version": "ddragon_7_11_0",
+  "core_queries": 47,
+  "extended_queries": 94,
+  "top_k": 10,
+  "modes": ["vector", "graph", "hybrid", "hybrid_expand", "hybrid_weighted", "semantic_first", "intent_aware"],
+  "graph_weight": 0.5,
+  "split": {"development": 62, "evaluation": 32, "method": "sha256(query_id) mod 1000 < 350"},
+  "metrics_version": "v2",
+  "notes": "precision@k memakai pembagi k; precision_returned memakai pembagi jumlah item kembali"
+}

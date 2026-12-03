@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "manifest_id": "local-corpus-and-adapter",
+  "stage": "local",
+  "created_at": "2026-12-03T14:04:22.611111+00:00",
+  "source_commit": "6bfe5b9",
+  "dirty": true,
+  "notes": "Artefak lokal yang tidak dilacak git. Verifikasi hanya pada mesin yang memilikinya.",
+  "artifacts": [
+    {
+      "path": "data/processed/cards.jsonl",
+      "role": "cards",
+      "sha256": "80f8aec01e9610d036aafccd958cd1dbfa7d1171f4752af17b7df15043171596",
+      "bytes": 3467625,
+      "required": true,
+      "n_records": 2512
+    },
+    {
+      "path": "data/processed/edges.jsonl",
+      "role": "edges",
+      "sha256": "6c205de315d56a49202b2c0b0055a6347d8024faf801b6b5adbace4442e225db",
+      "bytes": 2735442,
+      "required": true,
+      "n_records": 21404
+    },
+    {
+      "path": "benchmarks/rag/train.jsonl",
+      "role": "training-data",
+      "sha256": "22bf280b243279ae1adc037133c64c813fc69f0fe7a9625fe930fd8c45d78464",
+      "bytes": 9680108,
+      "required": true,
+      "n_records": 4448
+    },
+    {
+      "path": "benchmarks/rag/adapter/adapter_config.json",
+      "role": "adapter-config",
+      "sha256": "1ce64d380221f19346099bce116a432c99d2c5a2577ef7d68f97ec3dac8ac6a6",
+      "bytes": 1204,
+      "required": true
+    },
+    {
+      "path": "benchmarks/rag/adapter/adapter_model.safetensors",
+      "role": "adapter-weights",
+      "sha256": "b8bb90fdf301dc57a49091abb81493d2cb40420063085a9e974e250a68932a12",
+      "bytes": 119801528,
+      "required": true
+    }
+  ]
+}

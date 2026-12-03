@@ -8,7 +8,34 @@ __pycache__/
 .mypy_cache/
 data/processed/*
 !data/processed/.gitkeep
+data/image/
+data/.playwright-mcp/
+web/node_modules/
+web/dist/
+web/.astro/
+web/public/cards/
+web/public/data/
+web/public/icons/
 neo4j/
 qdrant/
+qdrant-snapshots/
+benchmarks/results/
+*.snapshot
+*.snapshot.sha256
 *.log
 .DS_Store
+
+# Artefak generasi (bisa dibuat ulang)
+benchmarks/rag/answers*.jsonl
+benchmarks/rag/eval*.json
+
+# Artefak training (bisa dibuat ulang)
+benchmarks/rag/train.jsonl
+benchmarks/rag/adapter/
+.venv-train/
+benchmarks/rag/audit_*.json
+benchmarks/rag/diagnose_*.jsonl
+
+# Run generation baru: request dan manifest disimpan, jawaban diabaikan
+benchmarks/rag/runs/*/answers/
+benchmarks/rag/runs/*/logs/

@@ -1,0 +1,323 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import GraphPanel from '../components/GraphPanel.astro';
+import ChatPanel from '../components/ChatPanel.astro';
+import '../styles/cards.css';
+import '../styles/workspace.css';
+---
+
+<BaseLayout
+  title="Archive | RuneTerraG"
+  description="Ask the RuneTerraG card archive. Questions bring back the cards that fit and show how they connect."
+>
+  <section class="archive-page">
+    <div class="archive-workspace">
+      <GraphPanel />
+      <ChatPanel />
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { formatNumber, escapeHtml, loadCatalog, type Card, type Catalog } from '../lib/catalog';
+  import { answerQuery, type ArchiveAnswer } from '../lib/archive-engine';
+  import { apiOnline, queryApi } from '../lib/api';
+  import {
+    buildAnswerGraph,
+    buildOverviewGraph,
+    GraphView,
+    type GraphNodeData,
+    type GraphPayload,
+  } from '../lib/graph';
+  import { cardRow, openCardDialog } from '../lib/card-row';
+  import { barsMarkup } from '../lib/render';
+
+  const graphElement = document.querySelector<HTMLElement>('#graph');
+  const graphEmpty = document.querySelector<HTMLElement>('#graph-empty');
+  const graphTitle = document.querySelector<HTMLElement>('#graph-title');
+  const graphSubtitle = document.querySelector<HTMLElement>('#graph-subtitle');
+  const graphTooltip = document.querySelector<HTMLElement>('#graph-tooltip');
+  const graphStage = document.querySelector<HTMLElement>('.graph-stage');
+  const selection = document.querySelector<HTMLElement>('#graph-selection');
+  const selectionKind = document.querySelector<HTMLElement>('#graph-selection-kind');
+  const selectionLabel = document.querySelector<HTMLElement>('#graph-selection-label');
+  const selectionAction = document.querySelector<HTMLButtonElement>('#graph-selection-action');
+  const selectionClose = document.querySelector<HTMLButtonElement>('#graph-selection-close');
+
+  const messages = document.querySelector<HTMLElement>('#chat-messages');
+  const form = document.querySelector<HTMLFormElement>('#chat-form');
+  const input = document.querySelector<HTMLInputElement>('#chat-input');
+  const submit = document.querySelector<HTMLButtonElement>('#chat-submit');
+
+  let catalog: Catalog | null = null;
+  let graphView: GraphView | null = null;
+  let overview: GraphPayload | null = null;
+  let busy = false;
+  let selected: GraphNodeData | null = null;
+
+  const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+
+  function clearSelection(): void {
+    selected = null;
+    if (selection) selection.hidden = true;
+    graphView?.clearSelection();
+  }
+
+  function showSelection(data: GraphNodeData): void {
+    selected = data;
+    if (selectionKind) selectionKind.textContent = data.kind;
+    if (selectionLabel) selectionLabel.textContent = data.label;
+    if (selection) selection.hidden = false;
+
+    if (selectionAction) {
+      if (data.kind === 'card' || data.kind === 'champion') {
+        selectionAction.textContent = 'Open card';
+        selectionAction.onclick = () => {
+          if (!catalog || !data.cardCode) return;
+          const card = catalog.byCode.get(data.cardCode);
+          if (card) openCardDialog(card, catalog);
+        };
+      } else if (data.kind === 'keyword') {
+        selectionAction.textContent = 'Ask keyword';
+        selectionAction.onclick = () => void ask(`Apa itu ${data.label}?`);
+      } else if (data.kind === 'region') {
+        selectionAction.textContent = 'Ask region';
+        selectionAction.onclick = () => void ask(`Kartu dari region ${data.label}`);
+      } else {
+        selectionAction.textContent = 'Overview';
+        selectionAction.onclick = () => {
+          if (overview) showGraph(overview);
+        };
+      }
+    }
+  }
+
+  function hideTooltip(): void {
+    if (graphTooltip) graphTooltip.hidden = true;
+  }
+
+  function showGraph(payload: GraphPayload): void {
+    clearSelection();
+    if (graphTitle) graphTitle.textContent = payload.title;
+    if (graphSubtitle) graphSubtitle.textContent = payload.subtitle;
+    if (graphEmpty) {
+      graphEmpty.hidden = payload.elements.length > 0;
+      graphEmpty.textContent =
+        payload.elements.length > 0 ? 'Loading graph…' : 'No graph nodes for this answer.';
+    }
+    graphView?.render(payload);
+  }
+
+  function appendMessage(
+    kind: 'user' | 'assistant' | 'loading' | 'error',
+    html: string,
+    scroll: 'bottom' | 'top' = 'bottom',
+  ): HTMLElement {
+    const article = document.createElement('article');
+    article.className = `chat-msg chat-msg--${kind}`;
+    article.innerHTML = html;
+    messages?.append(article);
+    if (messages) {
+      if (scroll === 'top') {
+        const delta = article.getBoundingClientRect().top - messages.getBoundingClientRect().top;
+        messages.scrollTop += delta - 8;
+      } else {
+        messages.scrollTop = messages.scrollHeight;
+      }
+    }
+    return article;
+  }
+
+  function atlasHref(answer: ArchiveAnswer): string {
+    const params = new URLSearchParams();
+    if (answer.filterRegion) params.set('region', answer.filterRegion);
+    if (answer.filterKeyword) params.set('keyword', answer.filterKeyword);
+    if (answer.filterType) params.set('type', answer.filterType);
+    if (answer.filterMaxCost !== undefined) params.set('costMax', String(answer.filterMaxCost));
+    if (!answer.filterKeyword && answer.atlasQuery) params.set('q', answer.atlasQuery);
+    const query = params.toString();
+    return `/atlas/${query ? `?${query}` : ''}`;
+  }
+
+  function answerHtml(answer: ArchiveAnswer): string {
+    const kindLabel =
+      answer.kind === 'keyword'
+        ? 'Keyword'
+        : answer.kind === 'aggregate'
+          ? 'Aggregate'
+          : answer.kind === 'error'
+            ? 'No answer'
+            : 'Cards';
+
+    const cards = answer.cards.length
+      ? `<div class="chat-cards">${answer.cards
+          .slice(0, 5)
+          .map((card) => cardRow(card, catalog as Catalog, { variant: 'chat', lazy: false }))
+          .join('')}</div>`
+      : '';
+
+    const bars = answer.kind === 'aggregate' && answer.rows?.length
+      ? `<div class="chat-bars bar-chart">${barsMarkup(answer.rows)}</div>`
+      : '';
+
+    const atlas =
+      answer.kind !== 'error'
+        ? `<a class="chat-atlas-link" href="${atlasHref(answer)}">View all ${formatNumber(
+            answer.total,
+          )} in Atlas <span aria-hidden="true">→</span></a>`
+        : '';
+
+    return `
+      <div class="chat-answer-head">
+        <span class="tag">${kindLabel}</span>
+        <span class="result-count">${formatNumber(answer.total)} ${answer.total === 1 ? 'card' : 'cards'}</span>
+      </div>
+      <h3>${escapeHtml(answer.title)}</h3>
+      <p class="chat-answer-summary">${escapeHtml(answer.summary)}</p>
+      ${bars}
+      ${cards}
+      ${atlas}
+    `;
+  }
+
+  async function ask(rawQuery: string): Promise<void> {
+    if (!catalog || busy) return;
+    const query = rawQuery.trim();
+    if (!query || !messages) return;
+
+    busy = true;
+    if (input) input.disabled = true;
+    if (submit) submit.disabled = true;
+    messages.querySelector('.chat-intro')?.remove();
+    appendMessage('user', `<p>${escapeHtml(query)}</p>`);
+    const loading = appendMessage(
+      'loading',
+      `<div class="chat-loading"><span class="rune-spinner"></span><span>Reading the hybrid graph…</span></div>`,
+    );
+
+    let answer: ArchiveAnswer | null = null;
+    try {
+      if (await apiOnline()) {
+        const response = await queryApi(query);
+        const cards = response.cards
+          .map((item) => {
+            const code = item.cardCode || item.card_code;
+            if (!code) return null;
+            return catalog.byCode.get(code) ?? (item as unknown as Card);
+          })
+          .filter((card): card is Card => Boolean(card));
+        answer = {
+          kind: 'cards',
+          title: response.llm_used ? 'Hybrid answer' : 'Hybrid evidence',
+          summary: response.answer,
+          cards,
+          total: cards.length,
+          query,
+        };
+      }
+    } catch (error) {
+      console.warn('Hybrid API unavailable, falling back to local catalog.', error);
+    }
+
+    if (!answer) {
+      await sleep(420);
+      answer = answerQuery(catalog, query);
+    }
+
+    loading.remove();
+    appendMessage('assistant', answerHtml(answer), 'top');
+    showGraph(buildAnswerGraph(catalog, answer));
+
+    busy = false;
+    if (input) {
+      input.disabled = false;
+      input.value = '';
+      input.focus();
+    }
+    if (submit) submit.disabled = false;
+  }
+
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (input) void ask(input.value);
+  });
+
+  messages?.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement;
+    const chip = target.closest<HTMLButtonElement>('[data-query]');
+    if (chip) {
+      if (input) input.value = chip.dataset.query || '';
+      void ask(chip.dataset.query || '');
+      return;
+    }
+
+    const row = target.closest<HTMLElement>('[data-code]');
+    if (row && catalog) {
+      const card = catalog.byCode.get(row.dataset.code || '');
+      if (card) openCardDialog(card, catalog);
+    }
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-graph-action]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const action = button.dataset.graphAction;
+      if (action === 'overview' && overview) showGraph(overview);
+      else if (action === 'fit') graphView?.fit();
+      else if (action === 'in') graphView?.zoom(1.22);
+      else if (action === 'out') graphView?.zoom(0.82);
+    });
+  });
+
+  selectionClose?.addEventListener('click', clearSelection);
+
+  async function init(): Promise<void> {
+    if (!graphElement) return;
+    try {
+      catalog = await loadCatalog();
+      graphView = new GraphView(graphElement, {
+        onHover: (data, position) => {
+          if (!graphTooltip || !graphStage) return;
+          graphTooltip.hidden = false;
+          graphTooltip.textContent = `${data.label} · ${data.kind}`;
+          const bounds = graphStage.getBoundingClientRect();
+          const left = Math.min(Math.max(8, position.x), bounds.width - 12);
+          const top = Math.min(Math.max(8, position.y), bounds.height - 12);
+          graphTooltip.style.left = `${left}px`;
+          graphTooltip.style.top = `${top}px`;
+        },
+        onLeave: hideTooltip,
+        onSelect: (data) => {
+          showSelection(data);
+          if ((data.kind === 'card' || data.kind === 'champion') && data.cardCode) {
+            const card = catalog?.byCode.get(data.cardCode);
+            if (card && catalog) openCardDialog(card, catalog);
+          }
+        },
+        onBackground: clearSelection,
+      });
+
+      overview = buildOverviewGraph(catalog);
+      showGraph(overview);
+      if (graphEmpty) graphEmpty.hidden = true;
+
+      if (input) {
+        input.disabled = false;
+        input.placeholder = 'Tanyakan tentang kartu, keyword, atau region…';
+      }
+      if (submit) submit.disabled = false;
+    } catch (error) {
+      if (graphEmpty) {
+        graphEmpty.hidden = false;
+        graphEmpty.textContent = 'Could not load local graph data.';
+      }
+      appendMessage(
+        'error',
+        `<h3>The archive could not be opened.</h3><p>${escapeHtml(
+          error instanceof Error ? error.message : 'Unknown error',
+        )}</p><p>Run <code>python3 web/scripts/prepare-assets.py</code>, then rebuild the web app.</p>`,
+      );
+    }
+  }
+
+  void init();
+</script>

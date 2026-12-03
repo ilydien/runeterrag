@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "manifest_id": "frozen-v0.2",
+  "stage": "retrieval",
+  "created_at": "2026-12-03T14:04:22.373462+00:00",
+  "source_commit": "6bfe5b9",
+  "dirty": true,
+  "notes": "Artefak beku v0.2. Jangan ditimpa oleh run baru.",
+  "artifacts": [
+    {
+      "path": "benchmarks/queries_v0.2.jsonl",
+      "role": "queries",
+      "sha256": "2035e43f705b772c9242eb6439746dad8cb2fdad2ea9a4e275a66425356c598e",
+      "bytes": 338181,
+      "required": true,
+      "n_records": 94
+    },
+    {
+      "path": "benchmarks/baselines/v0.2/results_core.json",
+      "role": "retrieval-core",
+      "sha256": "be859fc6ce518cbcdb2cbe75a4b4e4c8c8c4f060bd2c5e8a201d90da4bd5a8f1",
+      "bytes": 421663,
+      "required": true
+    },
+    {
+      "path": "benchmarks/baselines/v0.2/results_extended.json",
+      "role": "retrieval-extended",
+      "sha256": "cb6188cb47d40c18fdd25bf789d88451be3d57156b4cf09ac5de6b7a48b43754",
+      "bytes": 832790,
+      "required": true
+    },
+    {
+      "path": "benchmarks/rag/requests_v0.2.jsonl",
+      "role": "generation-requests-plain",
+      "sha256": "294e35fbd59dcbab0fd00adbfd841fa2690932534fc3dd7b535c5c538bf336bd",
+      "bytes": 238386,
+      "required": true,
+      "n_records": 94
+    },
+    {
+      "path": "benchmarks/rag/claim_audit_b4b.jsonl",
+      "role": "claim-audit",
+      "sha256": "432302b3e3ce43145faba8035c1a336dd7ffbb233ec61122f6c8ba888aa112f2",
+      "bytes": 34940,
+      "required": true,
+      "n_records": 25
+    }
+  ]
+}

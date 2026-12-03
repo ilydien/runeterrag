@@ -1,0 +1,49 @@
+---
+const steps = [
+  {
+    number: '01',
+    title: 'Ask in your own words',
+    body: 'Type a card, a region, a keyword, or a detail you remember. There is no special syntax to learn.',
+  },
+  {
+    number: '02',
+    title: 'The archive looks for matches',
+    body: 'It checks names, card text, regions, and keywords together, then narrows the collection to the cards that fit.',
+  },
+  {
+    number: '03',
+    title: 'Connections come into view',
+    body: 'Related cards and themes appear beside the answer, so you can see how one card leads to another.',
+  },
+  {
+    number: '04',
+    title: 'Read the cards',
+    body: 'Every answer points back to the cards behind it. Open them, read the details, and decide what belongs together.',
+  },
+];
+---
+
+<section class="section" id="method">
+  <div class="shell">
+    <div class="section-head">
+      <p class="eyebrow">04 · How it works</p>
+      <h2>From a question to the right cards.</h2>
+      <p>
+        You do not need to know how the archive works. Ask in plain language,
+        and it will bring back the cards that fit.
+      </p>
+    </div>
+
+    <ol class="steps">
+      {steps.map((step) => (
+        <li class="step">
+          <span class="step-number">{step.number}</span>
+          <div>
+            <h3>{step.title}</h3>
+            <p>{step.body}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>

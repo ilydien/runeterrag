@@ -1,0 +1,67 @@
+---
+import { demoKeywords, demoRegions } from '../lib/demo';
+import { barsMarkup, escapeHtml, formatNumber } from '../lib/render';
+---
+
+<section class="section" id="atlas">
+  <div class="shell">
+    <div class="section-head">
+      <p class="eyebrow">03 · The Atlas</p>
+      <h2>A quick look at the collection.</h2>
+      <p>
+        See how the cards spread across regions and which keywords appear most often.
+        The full atlas lets you browse every card at your own pace.
+      </p>
+    </div>
+
+    <div class="atlas-grid">
+      <div class="atlas-column">
+        <div class="atlas-head">
+          <span class="atlas-index">A</span>
+          <h3>Cards by region</h3>
+        </div>
+        <div id="region-bars">
+          <Fragment set:html={barsMarkup(demoRegions)} />
+        </div>
+        <p class="atlas-note">A simple view of where the cards live.</p>
+      </div>
+
+      <div class="atlas-column">
+        <div class="atlas-head">
+          <span class="atlas-index">B</span>
+          <h3>Common keywords</h3>
+        </div>
+        <div class="keyword-cloud" id="keyword-cloud">
+          {demoKeywords.map((row) => (
+            <span class="cloud-chip">
+              {row.key} <b>{formatNumber(row.count)}</b>
+            </span>
+          ))}
+        </div>
+        <p class="atlas-note">The words that shape the collection most often.</p>
+      </div>
+    </div>
+
+    <a class="atlas-cta" href="/atlas/">Open the full card atlas <span aria-hidden="true">→</span></a>
+  </div>
+</section>
+
+<style>
+  .atlas-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 1.6rem;
+    padding-bottom: 0.15rem;
+    border-bottom: 1px solid rgba(200, 177, 138, 0.4);
+    color: var(--gold);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .atlas-cta:hover {
+    color: var(--parchment);
+  }
+</style>

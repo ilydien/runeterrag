@@ -1,4 +1,4 @@
-"""Skema graph Neo4j untuk RuneTerraRAG.
+"""Skema graph Neo4j untuk RuneTerraG.
 
 Prinsip:
 - ``Card`` adalah satu-satunya label untuk kartu, skill, ability, token.

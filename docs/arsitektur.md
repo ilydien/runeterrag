@@ -1,4 +1,4 @@
-# Arsitektur RuneTerraRAG
+# Arsitektur RuneTerraG
 
 ## Tujuan
 

@@ -1,0 +1,58 @@
+---
+const suggestions = [
+  'Apa itu Fearsome?',
+  'Unit Ionia dengan Elusive dan cost ≤ 2',
+  'Kartu yang membuat Living Shadow',
+  'Yasuo level 2',
+  'Sebaran kartu per region',
+];
+---
+
+<section class="chat-panel" aria-label="Archive chat">
+  <header class="panel-head chat-head">
+    <div class="panel-title">
+      <p class="panel-kicker">The Oracle</p>
+      <h2>Ask the archive</h2>
+      <p class="panel-subtitle">2.512 cards in the archive</p>
+    </div>
+  </header>
+
+  <div id="chat-messages" class="chat-messages" aria-live="polite">
+    <div class="chat-intro">
+      <svg class="chat-rune" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <circle cx="32" cy="32" r="23" stroke="currentColor" stroke-width="1.1" opacity=".55"></circle>
+        <path d="M32 8v48M8 32h48M15 15l34 34M49 15L15 49" stroke="currentColor" stroke-width=".8" opacity=".35"></path>
+        <path d="M32 18l11 14-11 14-11-14z" stroke="currentColor" stroke-width="1.4"></path>
+        <circle cx="32" cy="32" r="3" fill="currentColor"></circle>
+      </svg>
+      <h3>The archive is listening.</h3>
+      <p>
+        Ask about a card, a keyword, a region, or a detail you remember.
+        The cards that fit will appear here.
+      </p>
+      <div class="chat-suggestions" aria-label="Example questions">
+        {suggestions.map((suggestion) => (
+          <button class="chat-suggestion" type="button" data-query={suggestion}>{suggestion}</button>
+        ))}
+      </div>
+    </div>
+  </div>
+
+  <form id="chat-form" class="chat-form" autocomplete="off">
+    <label class="sr-only" for="chat-input">Your question</label>
+    <div class="chat-input-row">
+      <input
+        id="chat-input"
+        name="query"
+        type="text"
+        placeholder="Ask about a card, keyword, or region…"
+        autocomplete="off"
+        maxlength="180"
+        disabled
+      />
+      <button class="chat-submit" id="chat-submit" type="submit" disabled>
+        Ask <span aria-hidden="true">→</span>
+      </button>
+    </div>
+  </form>
+</section>

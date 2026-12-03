@@ -1,0 +1,31 @@
+---
+const path = Astro.url.pathname;
+const links = [
+  { href: '/archive/', label: 'Archive' },
+  { href: '/atlas/', label: 'Atlas' },
+  { href: '/docs/', label: 'Docs' },
+];
+---
+
+<header class="nav">
+  <a class="brand" href="/" aria-label="RuneTerraG home">
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <circle cx="32" cy="32" r="23" stroke="#c8b18a" stroke-width="1.2" opacity=".55"></circle>
+      <path d="M32 8v48M8 32h48M15 15l34 34M49 15L15 49" stroke="#dbe5e6" stroke-width=".9" opacity=".35"></path>
+      <path d="M32 18l11 14-11 14-11-14z" stroke="#c8b18a" stroke-width="1.5"></path>
+      <circle cx="32" cy="32" r="3" fill="#dbe5e6"></circle>
+    </svg>
+    <span>RuneTerraG</span>
+  </a>
+
+  <nav class="nav-links" aria-label="Main navigation">
+    {links.map((link) => (
+      <a
+        href={link.href}
+        class:list={{ 'is-active': link.href.startsWith('/') && !link.href.includes('#') && path.startsWith(link.href) }}
+      >
+        {link.label}
+      </a>
+    ))}
+  </nav>
+</header>

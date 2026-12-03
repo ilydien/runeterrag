@@ -1,1 +1,1 @@
-"""Shared utilities for RuneTerraRAG."""
+"""Shared utilities for RuneTerraG."""
