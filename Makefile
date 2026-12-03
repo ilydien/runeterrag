@@ -4,7 +4,7 @@ SHELL := /bin/bash
 LLM_BASE_URL ?= http://localhost:11434/v1
 LLM_MODEL ?= qwen2.5:3b-instruct
 
-.PHONY: help up web web-assets down logs ps extract load-graph load-vector load-vector-recreate vector-verify snapshot-vector restore-vector benchmark-build benchmark-extended benchmark rag-export rag-generate rag-evaluate rag-train-data rag-train rag-b2-control rag-b3 verify reset-graph test shell
+.PHONY: help up web web-assets down logs ps extract load-graph load-vector load-vector-recreate vector-verify snapshot-vector restore-vector benchmark-build benchmark-extended benchmark-build-v03 benchmark-v03 benchmark notebooks-install notebooks-run manifest-build manifest-verify conditions-build conditions-verify conditions-finalize validate rag-export rag-generate rag-evaluate rag-train-data rag-train rag-b2-control rag-b3 verify reset-graph test shell
 
 help:
 > @echo "RuneTerraG - perintah utama"
@@ -20,7 +20,12 @@ help:
 > @echo "  make restore-vector SNAPSHOT=... # restore snapshot Qdrant"
 > @echo "  make benchmark-build # bangun ulang query benchmark dari Data Dragon"
 > @echo "  make benchmark-extended # bangun query core + ekstensi v0.2"
+> @echo "  make benchmark-build-v03 # bangun query v0.2 + 46 query baru"
 > @echo "  make benchmark    # jalankan A1/A2/A4 retrieval benchmark"
+> @echo "  make benchmark-v03 # jalankan retrieval pada benchmark v0.3"
+> @echo "  make notebooks-install # pasang pandas, matplotlib, seaborn, ipykernel"
+> @echo "  make notebooks-run     # eksekusi semua notebook eksperimen"
+> @echo "  make validate          # validasi manifest, kondisi, kohort, dan klaim"
 > @echo "  make rag-train-data # bangun dataset QLoRA (bebas kebocoran benchmark)"
 > @echo "  make rag-train    # QLoRA Qwen2.5-3B-Instruct"
 > @echo "  make rag-b2-control # B2 ulang di stack transformers 4-bit"
@@ -75,11 +80,47 @@ benchmark-build:
 benchmark-extended:
 > .venv/bin/python -m benchmarks.build_queries --extended
 
+benchmark-build-v03:
+> .venv/bin/python -m benchmarks.build_queries_v03
+
+benchmark-v03:
+> docker compose run --rm -v "$(PWD):/app" -w /app api python -m benchmarks.run --queries benchmarks/queries_v0.3.jsonl --output benchmarks/results/v0.3.json --top-k 10
+
+notebooks-install:
+> uv pip install --python .venv/bin/python -r requirements-notebooks.txt
+> .venv/bin/python -m ipykernel install --user --name runeterrag --display-name "RuneTerraG"
+
+notebooks-run:
+> for nb in 01_data 02_retrieval 00_finetune 03_generation 04_evaluation; do \
+>   jupyter nbconvert --to notebook --execute --inplace \
+>     --ExecutePreprocessor.kernel_name=runeterrag notebooks/$$nb.ipynb; \
+> done
+
 benchmark:
 > docker compose run --rm -v "$(PWD):/app" -w /app api python -m benchmarks.run --mode all --top-k 10
 
+manifest-build:
+> .venv/bin/python -m benchmarks.manifests.build
+
+manifest-verify:
+> .venv/bin/python -m benchmarks.manifest verify --manifest benchmarks/manifests/frozen-v0.2.json --strict
+> .venv/bin/python -m benchmarks.manifest verify --manifest benchmarks/manifests/frozen-v0.3.json --strict
+> .venv/bin/python -m benchmarks.manifest verify --manifest benchmarks/manifests/generation-frozen.json --strict
+
+conditions-build:
+> .venv/bin/python -m benchmarks.rag.conditions --build --run-dir benchmarks/rag/runs/gen-2x2-v1
+
+conditions-verify:
+> .venv/bin/python -m benchmarks.rag.conditions --dry-run --run-dir benchmarks/rag/runs/gen-2x2-v1
+
+conditions-finalize:
+> .venv/bin/python -m benchmarks.rag.conditions --finalize --run-dir benchmarks/rag/runs/gen-2x2-v1
+
+validate:
+> .venv/bin/python -m benchmarks.validate --suite all
+
 rag-export:
-> .venv/bin/python -m benchmarks.rag.export_requests --results benchmarks/results/v0.2_extended.json --queries benchmarks/queries_v0.2.jsonl --mode intent_aware --output benchmarks/rag/requests_v0.2.jsonl
+> .venv/bin/python -m benchmarks.rag.export_requests --results benchmarks/baselines/v0.2/results_extended.json --queries benchmarks/queries_v0.2.jsonl --mode intent_aware --output benchmarks/rag/requests_v0.2.jsonl
 
 rag-generate:
 > .venv/bin/python -m benchmarks.rag.generate --requests benchmarks/rag/requests_v0.2.jsonl --output benchmarks/rag/answers.jsonl --base-url $(LLM_BASE_URL) --model $(LLM_MODEL) --resume
@@ -91,7 +132,7 @@ rag-train-data:
 > .venv/bin/python -m benchmarks.rag.build_training_data --output benchmarks/rag/train.jsonl
 
 rag-train:
-> .venv-train/bin/python -m benchmarks.rag.train_qlora --train benchmarks/rag/train.jsonl --output-dir benchmarks/rag/adapter --epochs 1 --max-seq-len 896
+> .venv-train/bin/python -m benchmarks.rag.train_qlora --train benchmarks/rag/train.jsonl --output-dir benchmarks/rag/runs/train-qlora-v1/adapter --epochs 1 --max-seq-len 896
 
 rag-b2-control:
 > .venv-train/bin/python -m benchmarks.rag.generate_peft --output benchmarks/rag/answers_b2c.jsonl

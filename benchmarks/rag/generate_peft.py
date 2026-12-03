@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -29,6 +30,18 @@ from src.generation.prompt import PROMPT_VERSION, build_messages
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_REQUESTS = ROOT / "benchmarks" / "rag" / "requests_v0.2.jsonl"
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def sha256_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -69,7 +82,27 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-new-tokens", type=int, default=512)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--condition", default=None, help="G1, G2, G3, atau G4")
+    parser.add_argument("--run-id", default=None, help="run directory di benchmarks/rag/runs")
+    parser.add_argument("--request-manifest", type=Path, default=None)
     args = parser.parse_args(argv)
+
+    condition = args.condition
+    if condition:
+        from benchmarks.rag.conditions import CONDITIONS, request_path
+
+        if condition not in CONDITIONS:
+            raise SystemExit(f"kondisi tidak dikenal: {condition}")
+        if not args.run_id:
+            raise SystemExit("--run-id wajib bila --condition dipakai")
+        expected = request_path(condition, ROOT / "benchmarks" / "rag" / "runs" / args.run_id)
+        if args.requests.resolve() != expected.resolve():
+            raise SystemExit(f"request tidak cocok untuk {condition}: {args.requests} != {expected}")
+        spec = CONDITIONS[condition]
+        if bool(args.adapter) != bool(spec["adapter"]):
+            raise SystemExit(f"adapter tidak cocok untuk {condition}")
+        if args.request_manifest and not args.request_manifest.exists():
+            raise SystemExit(f"manifest request tidak ada: {args.request_manifest}")
 
     requests = read_jsonl(args.requests)
     if args.limit is not None:
@@ -90,6 +123,13 @@ def main(argv: list[str] | None = None) -> int:
     done = set()
     if args.resume:
         done = {str(row.get("query_id")) for row in read_jsonl(args.output)}
+
+    from benchmarks.manifest import git_commit, git_dirty
+
+    request_sha = sha256_file(args.requests)
+    adapter_sha = sha256_file(args.adapter) if args.adapter else None
+    source_commit = git_commit()
+    source_dirty = git_dirty()
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     mode = "a" if args.resume else "w"
@@ -130,6 +170,18 @@ def main(argv: list[str] | None = None) -> int:
                 "latency_ms": round(latency_ms, 1),
                 "model": args.model,
                 "adapter": str(args.adapter) if args.adapter else None,
+                "condition": condition,
+                "run_id": args.run_id,
+                "request_file": str(args.requests.relative_to(ROOT))
+                if args.requests.is_relative_to(ROOT)
+                else str(args.requests),
+                "request_sha256": request_sha,
+                "prompt_sha256": sha256_text(
+                    json.dumps(messages, ensure_ascii=False, sort_keys=True)
+                ),
+                "adapter_sha256": adapter_sha,
+                "git_commit": source_commit,
+                "dirty": source_dirty,
                 "quant": "nf4-4bit",
                 "temperature": 0.0,
                 "max_tokens": args.max_new_tokens,

@@ -161,7 +161,7 @@
   <a href="#konfigurasi">2. Konfigurasi</a>
   <a href="#k-dua" class="sub">2.1 Dua sumber pengetahuan</a>
   <a href="#k-retrieval" class="sub">2.2 Tujuh strategi retrieval</a>
-  <a href="#k-generation" class="sub">2.3 Konfigurasi G1 sampai G6</a>
+  <a href="#k-generation" class="sub">2.3 Konfigurasi G0 sampai G4</a>
   <a href="#k-peta" class="sub">2.4 Peta kode eksperimen</a>
   <a href="#metrik">3. Metrik</a>
   <a href="#m-retrieval" class="sub">3.1 Retrieval</a>
@@ -178,10 +178,11 @@
   <a href="#h-generation" class="sub">4.7 Generation</a>
   <a href="#h-genkategori" class="sub">4.8 Label precision per kategori</a>
   <a href="#h-paired" class="sub">4.9 Uji berpasangan</a>
-  <a href="#h-relasional" class="sub">4.10 Target relasional</a>
+  <a href="#h-relasional" class="sub">4.10 Target varian</a>
   <a href="#h-diagnostik" class="sub">4.11 Diagnostik varian</a>
   <a href="#h-audit" class="sub">4.12 Audit klaim</a>
   <a href="#h-training" class="sub">4.13 Dataset dan training</a>
+  <a href="#h-v03" class="sub">4.14 Benchmark v0.3</a>
   <a href="#explorer">6. Explorer</a>
   <a href="#keterbatasan">7. Keterbatasan</a>
 </nav>
@@ -208,7 +209,7 @@
   <ul>
     <li><strong>qrels</strong>, yaitu daftar kartu relevan beserta bukti mengapa kartu itu relevan,</li>
     <li><strong>expected refusal</strong>, yaitu penanda bahwa query berada di luar cakupan korpus,</li>
-    <li><strong>required evidence</strong>, yaitu kartu yang wajib muncul untuk query relasional, misalnya kartu dasar dan kartu level 2 pada pertanyaan level-up.</li>
+    <li><strong>required evidence</strong>, yaitu kartu yang wajib muncul untuk query varian, misalnya kartu dasar dan kartu level 2 pada pertanyaan level-up.</li>
   </ul>
   <p>Konsekuensinya nyata. Evaluasi jawaban tidak bisa memakai exact match, BLEU, atau ROUGE, karena tidak ada kalimat acuan untuk dibandingkan. Yang bisa diukur adalah apakah model menyitir kartu yang benar, apakah sitasinya berasal dari konteks, dan apakah klaimnya didukung bukti. Seluruh bagian metrik dan hasil mengikuti batasan ini.</p>
 
@@ -229,9 +230,15 @@
     </tbody>
   </table></div>
 
+  <div class="callout">
+    <div class="ttl">Nama kategori dan istilah "relasional"</div>
+    <p><code>associated_relation</code> adalah nama artefak, bukan keluarga tugas yang berdiri sendiri. Isinya dua hal berbeda: empat belas query level-up dan empat belas query champion spell. Angka 28 adalah jumlah keduanya, bukan target desain. Delapan berasal dari core 47 dan dua puluh dari ekstensi v0.2.</p>
+    <p>Dalam narasi, kategori ini disebut <code>variant</code>. Istilah "relasional" tidak dipakai lagi sebagai nama kategori karena semua edge graph adalah relasi. Jika istilah itu tetap dipakai, ia harus didefinisikan sebagai "jawaban ditentukan oleh edge bertipe", lalu segera dipecah menjadi <code>mention</code> dan <code>variant</code>.</p>
+  </div>
+
   <p>Empat kategori pertama bisa diperiksa sepenuhnya secara deterministik. Kalau query meminta unit Ionia dengan biaya maksimal dua, maka setiap kartu yang memenuhi tiga kondisi itu adalah jawaban, dan tidak ada ruang tafsir. Kategori keyword sama sifatnya karena keyword tersimpan sebagai field, bukan sebagai teks bebas.</p>
   <p>Kategori semantic_effect dan cross_lingual berbeda. Labelnya dibuat dengan mencari kata kunci pada teks kartu, misalnya <code>frostbite</code> atau <code>stun an enemy</code>. Aturan ini menghasilkan label yang konsisten, tetapi sekaligus menguntungkan retriever yang bekerja pada teks. Sistem vector membaca teks yang sama dengan yang dipakai pembuat label, sehingga kemenangannya di kategori ini sebagian bersifat sirkular. Itu dicatat sebagai ancaman validitas, bukan disembunyikan.</p>
-  <p>Kategori relasional memakai edge graph. <code>REFERENCES</code> berarti satu kartu menyebut nama kartu lain di dalam teks deskripsinya, dan itu bukan sinergi permainan. <code>ASSOCIATED_WITH</code> memakai role, sehingga level 2, spell champion, token, dan relasi lain tidak digabung menjadi satu edge generik. Pemisahan role ini yang membuat pertanyaan level-up bisa dievaluasi secara terpisah dari pertanyaan spell champion.</p>
+  <p>Kategori <code>mention</code> dan <code>variant</code> memakai edge graph. <code>REFERENCES</code> berarti satu kartu menyebut nama kartu lain di dalam teks deskripsinya, dan itu bukan sinergi permainan. <code>ASSOCIATED_WITH</code> memakai role, sehingga level 2, spell champion, token, dan relasi lain tidak digabung menjadi satu edge generik. Pemisahan role ini yang membuat pertanyaan level-up bisa dievaluasi secara terpisah dari pertanyaan spell champion.</p>
   <p>Kategori mixed adalah irisan keduanya. Labelnya hanya kartu yang lolos filter struktural sekaligus memuat istilah efek yang diminta. Kategori ini penting karena menguji apakah sistem bisa menangani dua batasan sekaligus, dan hasilnya nanti menunjukkan bahwa justru di sinilah kemampuannya paling lemah.</p>
 
   <h3 id="q-qrels">1.3 Profil qrels</h3>
@@ -289,12 +296,12 @@
 
   <h3 id="q-konteks">1.5 Konteks yang diterima generator</h3>
   <p>Tahap retrieval dan generation dipisah oleh berkas, bukan oleh pemanggilan fungsi. Hasil retrieval diekspor menjadi <code>requests.jsonl</code> berisi query, kartu konteks, dan required evidence. Generator hanya melihat isi berkas itu.</p>
-  <p>Dari 94 request, median konteks berisi 8 kartu, rata-rata 5,3, dan 10 request tidak berisi konteks sama sekali karena semuanya out_of_scope. Pemisahan ini yang memungkinkan G2 sampai G6 memakai konteks identik, sehingga perbedaan hasil hanya berasal dari model dan prompt.</p>
+  <p>Dari 94 request, median konteks berisi 8 kartu, rata-rata 5,3, dan 10 request tidak berisi konteks sama sekali karena semuanya out_of_scope. Pemisahan ini yang memungkinkan G1 sampai G4 memakai konteks identik, sehingga perbedaan hasil hanya berasal dari adapter dan skema konteks.</p>
 </section>
 
 <section id="konfigurasi">
   <h2 class="sec"><span class="num">2</span>Konfigurasi</h2>
-  <p class="lede">Sistem punya dua sumber pengetahuan yang menyimpan hal berbeda, tujuh cara memakainya untuk retrieval, dan enam konfigurasi generator. Masing-masing dijelaskan lebih dulu, karena nama seperti hybrid dan semantic-first sering dipakai bergantian padahal mekanismenya berbeda.</p>
+  <p class="lede">Sistem punya dua sumber pengetahuan yang menyimpan hal berbeda, tujuh cara memakainya untuk retrieval, dan empat konfigurasi generator ditambah satu pembanding tanpa model bahasa. Masing-masing dijelaskan lebih dulu, karena nama seperti hybrid dan semantic-first sering dipakai bergantian padahal mekanismenya berbeda.</p>
 
   <h3 id="k-dua">2.1 Dua sumber pengetahuan</h3>
   <p>Qdrant menyimpan vektor hasil embedding teks kartu. Setiap kartu diubah menjadi 1024 angka oleh <code>multilingual-e5-large</code>, dan pencarian dilakukan dengan membandingkan kemiripan kosinus antara vektor query dan vektor kartu. Representasi ini menangkap kemiripan makna, termasuk ketika query berbahasa Indonesia dan teks kartu berbahasa Inggris.</p>
@@ -314,27 +321,27 @@
 
   <h3 id="k-retrieval">2.2 Tujuh strategi retrieval</h3>
 
-  <h4>R1 · vector</h4>
+  <h4>R1 - vector</h4>
   <p>Query diubah menjadi vektor, lalu dibandingkan dengan seluruh vektor kartu. Sepuluh skor tertinggi diambil sebagai hasil. Tidak ada filter dan tidak ada relasi. Mode ini adalah baseline semantik, dan sekaligus pembuktian bahwa pencarian makna saja sudah cukup kuat untuk banyak kategori.</p>
 
-  <h4>R2 · graph</h4>
+  <h4>R2 - graph</h4>
   <p>Query diterjemahkan menjadi kondisi pada field kartu, atau menjadi traversal relasi. Hasilnya diurutkan dengan skor relevansi teks sederhana agar tidak sekadar urut biaya. Mode ini menguji seberapa jauh graph bisa berdiri sendiri, tanpa bantuan embedding sama sekali.</p>
 
-  <h4>R3 · hybrid</h4>
+  <h4>R3 - hybrid</h4>
   <p>Graph dan vector berjalan bersamaan, lalu dua daftar peringkat digabung dengan Reciprocal Rank Fusion:</p>
   <p>$$ \mathrm{RRF}(d) = \sum_{r \in R} \frac{1}{k + \mathrm{rank}_r(d)}, \quad k = 60 $$</p>
   <p>Yang digabung adalah posisi, bukan skor mentah. Kosinus dan skor graph tidak berada pada skala yang sama, sehingga menjumlahkannya langsung tidak punya arti. RRF memberi nilai tinggi pada kartu yang muncul di atas di kedua daftar. Kelemahannya, kartu yang hanya kuat di satu daftar tetap mendapat porsi, termasuk ketika daftar itu sebenarnya tidak relevan untuk query tersebut.</p>
 
-  <h4>R4 · hybrid + expansion</h4>
+  <h4>R4 - hybrid + expansion</h4>
   <p>Hybrid dijalankan lebih dulu, lalu setiap hasil teratas diperluas satu hop melalui relasi graph. Kartu yang terhubung ditambahkan ke konteks sebagai bukti pendukung. Perluasan tidak mengubah urutan jawaban, karena yang ditambahkan bukan kandidat baru melainkan konteks. Mode ini menguji apakah graph berguna bukan hanya untuk menemukan, tetapi juga untuk melengkapi bukti.</p>
 
-  <h4>R5 · hybrid berbobot</h4>
+  <h4>R5 - hybrid berbobot</h4>
   <p>Sama seperti hybrid, tetapi kontribusi graph diberi bobot 0,5 sementara vector 1,0. Bobot ini dipilih karena hasil awal menunjukkan RRF setara justru menurunkan kualitas vector. Mode ini menguji apakah masalahnya ada pada metode penggabungan, bukan pada graph itu sendiri.</p>
 
-  <h4>R6 · semantic-first</h4>
+  <h4>R6 - semantic-first</h4>
   <p>Vector mencari kandidat lebih dulu, lalu kandidat itu dipakai sebagai titik awal traversal graph. Graph tidak lagi menjadi retriever paralel, melainkan tahap lanjutan. Perbedaannya penting: pada hybrid, graph bisa menemukan kartu yang tidak ditemukan vector. Pada semantic_first, graph hanya bisa memperluas apa yang sudah ditemukan vector. Kalau vector melewatkan entitas awal, graph tidak punya tempat berpijak.</p>
 
-  <h4>R7 · intent-aware</h4>
+  <h4>R7 - intent-aware</h4>
   <p>Query diklasifikasi lebih dulu, lalu satu jalur dipilih. Ini bukan penggabungan yang lebih pintar, melainkan keputusan sebelum retrieval dilakukan. Klasifikasinya deterministik dan tidak memakai LLM: pola teks, resolusi nama kartu, dan deteksi relasi dari graph.</p>
 
   <div class="tablewrap"><table>
@@ -354,66 +361,31 @@
   <p>Ada satu kelemahan bawaan pada desain ini. Karena router memilih retriever terbaik menurut aturan yang disusun manusia, sistem secara konstruksi tidak bisa lebih buruk daripada retriever yang dipilihnya. Itu bukan bukti bahwa routing lebih baik, melainkan konsekuensi dari cara ia dibangun. Yang bisa diuji adalah apakah aturannya tepat, dan apakah hasilnya bertahan pada split evaluation yang tidak dipakai menyusun aturan.</p>
 
   <h3 id="k-generation">2.3 Konfigurasi generation</h3>
-  <p>Generator menerima konteks yang sama pada semua konfigurasi. Yang berubah hanya model, kuantisasi, ada tidaknya adapter, dan versi prompt. Enam konfigurasi diberi kode G1 sampai G6, dan empat di antaranya membentuk matriks dua faktor: prompt dan adapter.</p>
+  <p>Generation diuji dengan dua faktor: ada tidaknya adapter hasil fine-tuning, dan ada tidaknya penanda varian pada konteks. Kuantisasi tidak dijadikan faktor, karena hanya satu kombinasi yang memenuhi dua syarat sekaligus, yaitu muat di VRAM 6 GB dan mendukung pelatihan.</p>
 
   <div class="tablewrap"><table>
-    <thead><tr><th>Kode</th><th>Nama</th><th>Model dan runtime</th><th>Kuantisasi</th><th>Adapter</th><th>Prompt</th><th>Kode lama</th></tr></thead>
+    <thead><tr><th></th><th>Konteks polos</th><th>Konteks berpenanda</th></tr></thead>
     <tbody>
-      <tr><td><strong>G1</strong></td><td>template</td><td>tanpa model bahasa</td><td>-</td><td>-</td><td>-</td><td>B1</td></tr>
-      <tr><td><strong>G2</strong></td><td>Ollama</td><td>Qwen2.5-3B-Instruct, Ollama 0.40.19</td><td>Q4_K_M</td><td>tidak</td><td>v2</td><td>B2</td></tr>
-      <tr><td><strong>G3</strong></td><td>base, v2</td><td>Qwen2.5-3B-Instruct, transformers 5.24</td><td>NF4</td><td>tidak</td><td>v2</td><td>B2c</td></tr>
-      <tr><td><strong>G4</strong></td><td>LoRA, v2</td><td>sama seperti G3</td><td>NF4</td><td>QLoRA</td><td>v2</td><td>B3</td></tr>
-      <tr><td><strong>G5</strong></td><td>base, v3</td><td>sama seperti G3</td><td>NF4</td><td>tidak</td><td>v3</td><td>B4a</td></tr>
-      <tr><td><strong>G6</strong></td><td>LoRA, v3</td><td>sama seperti G3</td><td>NF4</td><td>QLoRA</td><td>v3</td><td>B4b</td></tr>
+      <tr><td><strong>Tanpa fine-tuning</strong></td><td><strong>G1</strong> base, konteks polos</td><td><strong>G3</strong> base, konteks berpenanda</td></tr>
+      <tr><td><strong>Dengan fine-tuning</strong></td><td><strong>G2</strong> LoRA, konteks polos</td><td><strong>G4</strong> LoRA, konteks berpenanda</td></tr>
     </tbody>
   </table></div>
 
-  <p>G2 berada di luar matriks karena runtime dan kuantisasinya berbeda dari G3 sampai G6. Ia berguna sebagai catatan konfigurasi yang dipakai saat sistem didemokan, tetapi tidak bisa dipakai mengukur efek adapter. Perbandingan yang sah selalu berada di dalam NF4 dengan prompt yang sama.</p>
+  <p>Instruksi yang dipakai identik di keempat sel. Yang berubah pada G3 dan G4 hanya satu hal: baris konteks bisa memuat penanda varian yang diturunkan dari edge graph, misalnya <code>variant=level 2 dari Garen</code>. Penanda itu hanya muncul kalau kedua ujung relasi ada di konteks, sehingga sistem bisa menghasilkannya tanpa mengetahui jawaban benchmark.</p>
+  <p>G0 adalah pembanding tanpa model bahasa. Jawaban disusun dari template yang mengambil nama dan kode kartu hasil retrieval. Kalau sistem deterministik sudah cukup untuk query atribut, penggunaan LLM tidak selalu menambah nilai, dan G0 dipakai untuk melihat batas itu.</p>
 
-  <div class="tablewrap"><table>
-    <thead><tr><th></th><th>Prompt v2</th><th>Prompt v3</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Base NF4</strong></td><td>G3</td><td>G5</td></tr>
-      <tr><td><strong>QLoRA</strong></td><td>G4</td><td>G6</td></tr>
-    </tbody>
-  </table></div>
+  <h4>2.3.1 Mengapa hanya satu kuantisasi</h4>
+  <p>Bobot asli Qwen2.5-3B-Instruct membutuhkan sekitar 6,2 GB bila disimpan dalam 16 bit. Itu melebihi VRAM kartu 6 GB begitu model dimuat, apalagi ketika pelatihan menambah kebutuhan aktivasi dan optimizer. Kuantisasi 4 bit menurunkannya ke sekitar 1,9 GB, dan QLoRA memang dirancang untuk melatih adapter di atas lapisan yang dikuantisasi.</p>
+  <p>NF4 adalah format yang dipakai karena dua alasan. Pertama, ia menempatkan 16 tingkat kuantisasi pada kuantil distribusi normal, sehingga angka yang paling sering muncul, yaitu yang dekat nol, mendapat resolusi lebih halus. Kedua, bobot 4-bit tetap bisa menerima gradien, sehingga adapter dapat dilatih tanpa mendekuantisasi seluruh model. Format GGUF seperti Q4_K_M unggul untuk inferensi cepat, tetapi tidak punya mesin gradien, jadi tidak bisa dipakai untuk pelatihan.</p>
+  <p>Konsekuensinya, seluruh perbandingan di bagian hasil berjalan di dalam stack NF4. Itu batasan, bukan pilihan analitis, dan bagian keterbatasan menjelaskan akibatnya terhadap tafsir angka.</p>
 
-  <h4>2.3.1 Runtime dan kuantisasi</h4>
-  <p>G2 dan G3 memakai bobot model yang sama, tetapi dimuat oleh program yang berbeda. Perbedaan ini sering disalahartikan sebagai perbedaan model, padahal yang berubah adalah format bobot dan mesin inferensinya.</p>
-
-  <div class="tablewrap"><table>
-    <thead><tr><th></th><th>Ollama (G2)</th><th>transformers (G3 sampai G6)</th></tr></thead>
-    <tbody>
-      <tr><td>Format bobot</td><td>GGUF, satu berkas berisi bobot, tokenizer, dan template chat</td><td>safetensors, bobot PyTorch terpisah</td></tr>
-      <tr><td>Mesin inferensi</td><td>llama.cpp, ditulis dalam C++</td><td>PyTorch</td></tr>
-      <tr><td>Kuantisasi</td><td>Q4_K_M</td><td>NF4 melalui bitsandbytes</td></tr>
-      <tr><td>Kontrol</td><td>template dan default sudah dibungkus</td><td>penuh: tokenizer, template, parameter generasi</td></tr>
-      <tr><td>Untuk training</td><td>tidak, GGUF hanya inferensi</td><td>ya, QLoRA butuh lapisan 4-bit yang bisa dialiri gradien</td></tr>
-      <tr><td>Kecepatan di RTX 4050</td><td>sekitar 0,3 sampai 0,4 detik per jawaban</td><td>sekitar 2 sampai 4 detik per jawaban</td></tr>
-    </tbody>
-  </table></div>
-
-  <p>Keduanya memakai 4 bit per bobot, tetapi cara menempatkan errornya berbeda.</p>
-
-  <div class="tablewrap"><table>
-    <thead><tr><th></th><th>NF4</th><th>Q4_K_M</th></tr></thead>
-    <tbody>
-      <tr><td>Asal</td><td>bitsandbytes, dari makalah QLoRA</td><td>llama.cpp, format GGUF</td></tr>
-      <tr><td>Prinsip</td><td>16 level pada kuantil distribusi normal</td><td>superblok dengan skala dan nilai minimum</td></tr>
-      <tr><td>Presisi</td><td>4 bit seragam, skala dikuantisasi lagi (double quantization)</td><td>campuran 4, 5, dan 6 bit per tensor</td></tr>
-      <tr><td>Tujuan</td><td>training dan inferensi di PyTorch</td><td>inferensi cepat</td></tr>
-      <tr><td>Ukuran model 3B</td><td>sekitar 1,9 GB</td><td>sekitar 1,9 GB</td></tr>
-    </tbody>
-  </table></div>
-
-  <p>NF4 menempatkan tingkat kuantisasi pada kuantil distribusi normal karena bobot model umumnya tersebar mendekati normal. Nilai yang sering muncul mendapat resolusi lebih halus. Bobot dikelompokkan per blok, dan skala setiap blok dikuantisasi ke 8 bit untuk menghemat ruang. Q4_K_M memakai pendekatan berbeda: sekelompok tensor penting dibiarkan pada 5 atau 6 bit, sisanya 4 bit, dipilih dengan heuristik agar penurunan kualitas tidak terlalu besar pada ukuran berkas yang wajar.</p>
-  <p>Perbedaan G2 dan G3 karena itu bukan murni efek kuantisasi. Tiga hal berubah sekaligus: format kuantisasi, penanganan chat template, dan default generasi. Pada model kecil, error kuantisasi paling terasa di kemampuan mengikuti instruksi dan kapan harus menolak, dan itu terlihat dari G3 yang jauh lebih sering menolak dibanding G2.</p>
-
-  <p>G1 adalah pembanding tanpa model bahasa. Jawaban disusun dari template yang mengambil nama dan kode kartu hasil retrieval. Kalau sistem deterministik sudah cukup untuk query atribut, penggunaan LLM tidak selalu menambah nilai, dan G1 dipakai untuk melihat batas itu.</p>
-  <p>Prompt v2 meminta model menjawab dari konteks dan menyebut cardCode. Prompt v3 menambahkan satu hal: kartu di konteks bisa diberi penanda varian yang diturunkan dari graph, misalnya <code>variant=level 2 dari Garen</code>. Penanda itu hanya muncul kalau kedua ujung relasi ada di konteks, sehingga sistem bisa menghasilkannya tanpa mengetahui jawaban benchmark.</p>
+  <div class="callout warn">
+    <div class="ttl">Catatan implementasi, bukan bagian grid</div>
+    <p>Konfigurasi operasional sebelumnya memakai Ollama dengan kuantisasi Q4_K_M dan mencapai label precision 0,530 pada instruksi yang sama, lebih tinggi daripada base NF4 0,433. Angka itu tidak dimasukkan ke grid karena runtime dan kuantisasinya berbeda, sehingga tidak bisa mengisolasi efek adapter. Ia dicatat di sini agar tidak hilang, dan dibahas kembali di bagian keterbatasan.</p>
+  </div>
 
   <h3 id="k-peta">2.4 Peta eksperimen</h3>
-  <p>Ada empat jenis kode, dan masing-masing menjawab pertanyaan berbeda. R untuk strategi retrieval, A untuk eksperimen retrieval, G untuk konfigurasi generation, dan B untuk eksperimen generation. Dengan pemisahan ini, kode bisa ditebak dari fungsinya.</p>
+  <p>Ada empat jenis kode, dan masing-masing menjawab pertanyaan berbeda. R untuk strategi retrieval, A untuk eksperimen retrieval, G untuk konfigurasi generation, dan B untuk eksperimen generation.</p>
 
   <h4>Strategi retrieval</h4>
   <div class="tablewrap"><table>
@@ -443,14 +415,16 @@
 
   <h4>Eksperimen generation</h4>
   <div class="tablewrap"><table>
-    <thead><tr><th>Kode</th><th>Pertanyaan</th><th>Dibandingkan</th><th>Dipertahankan</th></tr></thead>
+    <thead><tr><th>Kode</th><th>Pertanyaan</th><th>Dibandingkan</th></tr></thead>
     <tbody>
-      <tr><td><strong>B1</strong></td><td>Apakah model bahasa diperlukan?</td><td>G1 berbanding G2</td><td>konteks yang sama</td></tr>
-      <tr><td><strong>B2</strong></td><td>Apakah adapter meningkatkan ketepatan pada prompt v2?</td><td>G3 berbanding G4</td><td>stack NF4</td></tr>
-      <tr><td><strong>B3</strong></td><td>Apakah perbaikan prompt cukup tanpa fine-tuning?</td><td>G3 berbanding G5</td><td>base NF4</td></tr>
-      <tr><td><strong>B4</strong></td><td>Apakah prompt dan adapter saling melengkapi?</td><td>G3, G4, G5, G6</td><td>stack NF4</td></tr>
+      <tr><td><strong>B1</strong></td><td>Apakah model bahasa diperlukan?</td><td>G0 berbanding G4</td></tr>
+      <tr><td><strong>B2</strong></td><td>Apakah fine-tuning meningkatkan ketepatan?</td><td>G1 berbanding G2</td></tr>
+      <tr><td><strong>B3</strong></td><td>Apakah penanda konteks membantu tanpa fine-tuning?</td><td>G1 berbanding G3</td></tr>
+      <tr><td><strong>B4</strong></td><td>Apakah efek fine-tuning dan penanda saling menggantikan?</td><td>G2 berbanding G4, dan interaksi keempat sel</td></tr>
     </tbody>
   </table></div>
+
+  <p>Empat sel itu menghasilkan tiga kontras ditambah satu uji interaksi. B2 mengukur efek adapter saat konteks polos. B3 mengukur efek penanda saat tidak ada adapter. B4 mengukur apakah penanda masih menambah setelah adapter ada, dan apakah efek keduanya bertumpuk atau saling menggantikan.</p>
 
   <h4>Pemetaan ke kode lama</h4>
   <p>Tabel ini hanya untuk melacak artefak. Berkas hasil, direktori baseline, dan commit lama masih memakai kode lama, dan sengaja tidak diubah agar riwayat eksperimen tetap bisa ditelusuri.</p>
@@ -466,12 +440,12 @@
       <tr><td>R6</td><td>semantic_first</td><td>semantic-first</td><td>mode <code>semantic_first</code></td></tr>
       <tr><td>R7</td><td>intent_aware</td><td>intent-aware</td><td>mode <code>intent_aware</code></td></tr>
       <tr><td>A5</td><td>A1b</td><td>routing</td><td>sama dengan R7</td></tr>
-      <tr><td>G1</td><td>B1</td><td>template</td><td>tidak ada berkas jawaban, dihitung langsung oleh API</td></tr>
-      <tr><td>G2</td><td>B2</td><td>Ollama Q4_K_M</td><td><code>baselines/generation/b2</code></td></tr>
-      <tr><td>G3</td><td>B2c</td><td>base NF4</td><td><code>baselines/generation/b2c</code></td></tr>
-      <tr><td>G4</td><td>B3</td><td>QLoRA</td><td><code>baselines/generation/b3</code></td></tr>
-      <tr><td>G5</td><td>B4a</td><td>base NF4, v3</td><td><code>baselines/generation/b4a</code></td></tr>
-      <tr><td>G6</td><td>B4b</td><td>QLoRA, v3</td><td><code>baselines/generation/b4b</code></td></tr>
+      <tr><td>G0</td><td>B1</td><td>template</td><td>tidak ada berkas jawaban, dihitung langsung oleh API</td></tr>
+      <tr><td>G1</td><td>B2c</td><td>base, konteks polos</td><td><code>baselines/generation/b2c</code></td></tr>
+      <tr><td>G2</td><td>B3</td><td>LoRA, konteks polos</td><td><code>baselines/generation/b3</code></td></tr>
+      <tr><td>G3</td><td>B4a</td><td>base, konteks berpenanda</td><td><code>baselines/generation/b4a</code></td></tr>
+      <tr><td>G4</td><td>B4b</td><td>LoRA, konteks berpenanda</td><td><code>baselines/generation/b4b</code></td></tr>
+      <tr><td>op</td><td>B2</td><td>Ollama Q4_K_M</td><td><code>baselines/generation/b2</code>, catatan implementasi</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -507,7 +481,7 @@
   <h4>Evidence Recall dan Evidence Completeness</h4>
   <p>Kedua metrik ini tidak menilai jawaban, melainkan konteks yang dibawa ke generator. Himpunan $E_{\text{wajib}}$ diambil dari <code>required_evidence</code>; kalau tidak ada, dipakai himpunan jawaban itu sendiri.</p>
   <p>$$ \mathrm{EvR} = \frac{\left|E_{\text{wajib}} \cap C\right|}{\left|E_{\text{wajib}}\right|}, \qquad \mathrm{EvC} = \mathbb{1}\left[E_{\text{wajib}} \subseteq C\right] $$</p>
-  <p>EvR bersifat proporsional, sedangkan EvC hanya bernilai 1 kalau seluruh evidence wajib ada. Pada query relasional, $E_{\text{wajib}}$ memuat kartu dasar dan kartu target, sehingga EvC menuntut keduanya hadir. Nilai EvC yang rendah pada hampir semua mode bukan kegagalan, melainkan akibat ukuran evidence yang besar pada query berlabel banyak: satu konteks berisi 8 kartu tidak mungkin memuat 52 kartu wajib.</p>
+  <p>EvR bersifat proporsional, sedangkan EvC hanya bernilai 1 kalau seluruh evidence wajib ada. Pada query varian, $E_{\text{wajib}}$ memuat kartu dasar dan kartu target, sehingga EvC menuntut keduanya hadir. Nilai EvC yang rendah pada hampir semua mode bukan kegagalan, melainkan akibat ukuran evidence yang besar pada query berlabel banyak: satu konteks berisi 8 kartu tidak mungkin memuat 52 kartu wajib.</p>
 
   <h4>Ukuran konteks dan latency</h4>
   <p>Ctx adalah jumlah kartu di dalam konteks setelah ekspansi. Angka ini bukan ukuran kualitas; konteks yang lebih besar bisa membantu kalau isinya relevan, dan merugikan kalau isinya hanya kandidat acak. Latency dilaporkan sebagai persentil ke-50 dan ke-95 karena rata-rata mudah tertarik oleh beberapa query yang lambat. p50 menggambarkan kondisi tipikal, p95 menggambarkan ekor.</p>
@@ -531,7 +505,7 @@
 
   <h4>Evidence cited recall</h4>
   <p>$$ \mathrm{evCited} = \frac{\left|E_{\text{wajib}} \cap C_{\text{entitas}}\right|}{\left|E_{\text{wajib}}\right|} $$</p>
-  <p>Berbeda dari EvR yang mengukur kehadiran evidence di konteks, evCited mengukur apakah evidence itu benar-benar dikutip dalam jawaban. Query relasional yang membutuhkan kartu dasar dan kartu target menuntut keduanya disebut; menyebut satu saja memberi 0,5.</p>
+  <p>Berbeda dari EvR yang mengukur kehadiran evidence di konteks, evCited mengukur apakah evidence itu benar-benar dikutip dalam jawaban. Query varian yang membutuhkan kartu dasar dan kartu target menuntut keduanya disebut; menyebut satu saja memberi 0,5.</p>
 
   <h4>Refusal accuracy, noCit, dan variantMismatch</h4>
   <p>Refusal accuracy mengukur apakah model menolak saat bukti tidak ada dan menjawab saat bukti ada. Dua kesalahannya berbeda: menolak pertanyaan yang bisa dijawab, dan menjawab pertanyaan yang tidak didukung. noCit menghitung jawaban tanpa cardCode sama sekali. variantMismatch menangkap sitasi ke kode yang tidak ada di konteks tetapi namanya cocok dengan kartu di konteks, misalnya menyitir level 2 padahal konteks hanya memuat versi dasar.</p>
@@ -573,37 +547,37 @@
   <div class="tablewrap"><table>
     <thead><tr><th>Mode</th><th class="num">R@10</th><th class="num">P@10</th><th class="num">MRR</th><th class="num">nDCG@10</th><th class="num">p50</th></tr></thead>
     <tbody>
-      <tr><td>R1 · vector</td><td class="num">0.507</td><td class="num">0.671</td><td class="num">0.822</td><td class="num">0.821</td><td class="num">75 ms</td></tr>
-      <tr><td>R2 · graph</td><td class="num">0.410</td><td class="num">0.476</td><td class="num">0.579</td><td class="num">0.600</td><td class="num">9 ms</td></tr>
-      <tr><td>R3 · hybrid</td><td class="num">0.465</td><td class="num">0.579</td><td class="num">0.709</td><td class="num">0.710</td><td class="num">88 ms</td></tr>
-      <tr><td>R4 · hybrid + expansion</td><td class="num">0.465</td><td class="num">0.579</td><td class="num">0.709</td><td class="num">0.710</td><td class="num">97 ms</td></tr>
-      <tr><td>R5 · hybrid berbobot</td><td class="num">0.507</td><td class="num">0.671</td><td class="num">0.817</td><td class="num">0.816</td><td class="num">87 ms</td></tr>
-      <tr><td>R6 · semantic-first</td><td class="num">0.456</td><td class="num">0.560</td><td class="num">0.814</td><td class="num">0.721</td><td class="num">84 ms</td></tr>
+      <tr><td>R1 - vector</td><td class="num">0.507</td><td class="num">0.671</td><td class="num">0.822</td><td class="num">0.821</td><td class="num">75 ms</td></tr>
+      <tr><td>R2 - graph</td><td class="num">0.410</td><td class="num">0.476</td><td class="num">0.579</td><td class="num">0.600</td><td class="num">9 ms</td></tr>
+      <tr><td>R3 - hybrid</td><td class="num">0.465</td><td class="num">0.579</td><td class="num">0.709</td><td class="num">0.710</td><td class="num">88 ms</td></tr>
+      <tr><td>R4 - hybrid + expansion</td><td class="num">0.465</td><td class="num">0.579</td><td class="num">0.709</td><td class="num">0.710</td><td class="num">97 ms</td></tr>
+      <tr><td>R5 - hybrid berbobot</td><td class="num">0.507</td><td class="num">0.671</td><td class="num">0.817</td><td class="num">0.816</td><td class="num">87 ms</td></tr>
+      <tr><td>R6 - semantic-first</td><td class="num">0.456</td><td class="num">0.560</td><td class="num">0.814</td><td class="num">0.721</td><td class="num">84 ms</td></tr>
       <tr><td><strong>intent_aware</strong></td><td class="num best">0.523</td><td class="num best">0.690</td><td class="num best">0.943</td><td class="num best">0.893</td><td class="num best">9 ms</td></tr>
     </tbody>
   </table></div>
 
   <p>Vector mencapai nDCG 0,821. Graph hanya 0,600 karena banyak query di himpunan ini tidak bisa diterjemahkan menjadi kondisi struktural, terutama yang meminta efek seperti membekukan musuh. Hybrid turun ke 0,710, dan penurunannya bukan kebetulan: RRF memberi porsi kepada kandidat graph yang tidak relevan, sehingga kartu vector yang seharusnya berada di atas bergeser ke bawah. Ketika bobot graph diturunkan menjadi 0,5, hasilnya kembali ke 0,816, hampir menyamai vector.</p>
   <p>Semantic_first juga tidak memperbaiki keadaan. MRR-nya 0,814, dekat dengan vector, tetapi nDCG hanya 0,721. Kandidat awal yang baik bisa berakhir dengan urutan yang lebih buruk setelah traversal graph menambahkan kartu terkait yang tidak diminta.</p>
-  <p>Intent-aware menaikkan nDCG ke 0,893 dan MRR ke 0,943. Kenaikan terbesar datang dari query yang sebelumnya dilayani vector dengan hasil sedang, lalu diarahkan ke graph ketika query itu sebenarnya relasional.</p>
+  <p>Intent-aware menaikkan nDCG ke 0,893 dan MRR ke 0,943. Kenaikan terbesar datang dari query yang sebelumnya dilayani vector dengan hasil sedang, lalu diarahkan ke graph ketika query itu sebenarnya varian.</p>
 
   <h3 id="h-extended">4.2 Retrieval pada benchmark extended</h3>
-  <p>Extended menambah 47 query relasional, sehingga komposisi kategori berubah. Angka core dan extended tidak boleh dibandingkan seolah keduanya populasi yang sama; yang sah adalah perbandingan antar mode di dalam satu himpunan.</p>
+  <p>Extended menambah 47 query, termasuk 20 varian, sehingga komposisi kategori berubah. Angka core dan extended tidak boleh dibandingkan seolah keduanya populasi yang sama; yang sah adalah perbandingan antar mode di dalam satu himpunan.</p>
 
   <div class="tablewrap"><table>
     <thead><tr><th>Mode</th><th class="num">R@10</th><th class="num">P@10</th><th class="num">MRR</th><th class="num">nDCG@10</th><th class="num">EvR</th><th class="num">EvC</th><th class="num">Ctx</th><th class="num">p50</th></tr></thead>
     <tbody>
-      <tr><td>R1 · vector</td><td class="num">0.634</td><td class="num">0.476</td><td class="num">0.717</td><td class="num">0.718</td><td class="num">0.634</td><td class="num">0.369</td><td class="num">9.9</td><td class="num">80 ms</td></tr>
-      <tr><td>R2 · graph</td><td class="num">0.473</td><td class="num">0.286</td><td class="num">0.468</td><td class="num">0.494</td><td class="num">0.473</td><td class="num">0.357</td><td class="num">6.1</td><td class="num">11 ms</td></tr>
-      <tr><td>R3 · hybrid</td><td class="num">0.572</td><td class="num">0.399</td><td class="num">0.612</td><td class="num">0.617</td><td class="num">0.572</td><td class="num">0.369</td><td class="num">9.1</td><td class="num">97 ms</td></tr>
-      <tr><td>R4 · hybrid + expansion</td><td class="num">0.572</td><td class="num">0.399</td><td class="num">0.612</td><td class="num">0.617</td><td class="num">0.589</td><td class="num">0.369</td><td class="num">14.5</td><td class="num">103 ms</td></tr>
-      <tr><td>R5 · hybrid berbobot</td><td class="num">0.632</td><td class="num">0.474</td><td class="num">0.706</td><td class="num">0.706</td><td class="num">0.632</td><td class="num">0.381</td><td class="num">9.9</td><td class="num">95 ms</td></tr>
-      <tr><td>R6 · semantic-first</td><td class="num">0.589</td><td class="num">0.404</td><td class="num">0.704</td><td class="num">0.648</td><td class="num">0.589</td><td class="num">0.345</td><td class="num">10.0</td><td class="num">90 ms</td></tr>
+      <tr><td>R1 - vector</td><td class="num">0.634</td><td class="num">0.476</td><td class="num">0.717</td><td class="num">0.718</td><td class="num">0.634</td><td class="num">0.369</td><td class="num">9.9</td><td class="num">80 ms</td></tr>
+      <tr><td>R2 - graph</td><td class="num">0.473</td><td class="num">0.286</td><td class="num">0.468</td><td class="num">0.494</td><td class="num">0.473</td><td class="num">0.357</td><td class="num">6.1</td><td class="num">11 ms</td></tr>
+      <tr><td>R3 - hybrid</td><td class="num">0.572</td><td class="num">0.399</td><td class="num">0.612</td><td class="num">0.617</td><td class="num">0.572</td><td class="num">0.369</td><td class="num">9.1</td><td class="num">97 ms</td></tr>
+      <tr><td>R4 - hybrid + expansion</td><td class="num">0.572</td><td class="num">0.399</td><td class="num">0.612</td><td class="num">0.617</td><td class="num">0.589</td><td class="num">0.369</td><td class="num">14.5</td><td class="num">103 ms</td></tr>
+      <tr><td>R5 - hybrid berbobot</td><td class="num">0.632</td><td class="num">0.474</td><td class="num">0.706</td><td class="num">0.706</td><td class="num">0.632</td><td class="num">0.381</td><td class="num">9.9</td><td class="num">95 ms</td></tr>
+      <tr><td>R6 - semantic-first</td><td class="num">0.589</td><td class="num">0.404</td><td class="num">0.704</td><td class="num">0.648</td><td class="num">0.589</td><td class="num">0.345</td><td class="num">10.0</td><td class="num">90 ms</td></tr>
       <tr><td><strong>intent_aware</strong></td><td class="num best">0.700</td><td class="num best">0.532</td><td class="num best">0.934</td><td class="num best">0.886</td><td class="num best">0.701</td><td class="num best">0.500</td><td class="num">7.7</td><td class="num best">5 ms</td></tr>
     </tbody>
   </table></div>
 
-  <p>Pola yang sama bertahan. Vector 0,718, hybrid 0,617, weighted 0,706, dan intent-aware 0,886. Yang berubah adalah jarak antar mode: pada extended, selisih vector dan intent-aware melebar karena kategori relasional memberi ruang bagi graph untuk bekerja.</p>
+  <p>Pola yang sama bertahan. Vector 0,718, hybrid 0,617, weighted 0,706, dan intent-aware 0,886. Yang berubah adalah jarak antar mode: pada extended, selisih vector dan intent-aware melebar karena kategori varian dan mention memberi ruang bagi graph untuk bekerja.</p>
   <p>Expansion tetap tidak mengubah ranking. MRR dan nDCG hybrid dan hybrid_expand identik sampai tiga desimal, sementara EvR naik dari 0,572 ke 0,589 dan konteks membesar dari 9,1 menjadi 14,5 kartu. Ini hasil yang diharapkan: ekspansi menambah bukti, bukan menyusun ulang kandidat.</p>
 
   <h3 id="h-kategori">4.3 Hasil per kategori</h3>
@@ -621,7 +595,7 @@
       </script>
     </div>
     <figcaption><b>Gambar 1.</b> nDCG@10 pada lima kategori yang membedakan strategi retrieval, diurutkan menurut intent-aware. Structured filter (14 query) dan keyword (6 query) tidak ditampilkan karena ketiga mode mencapai 1.000 di keduanya. Keunggulan intent-aware terkonsentrasi pada references dan associated relation.</figcaption>
-    <div class="note">Sumber: <code>benchmarks/results/v0.2_extended.json</code>. Angka dalam kurung adalah jumlah query per kategori.</div>
+    <div class="note">Sumber: <code>benchmarks/baselines/v0.2/results_extended.json</code>. Angka dalam kurung adalah jumlah query per kategori.</div>
   </figure>
 
   <div class="tablewrap"><table>
@@ -724,54 +698,63 @@
   <p>Enam puluh empat dari delapan puluh empat query melewati graph, dua puluh melewati vector. Karena mayoritas ada di jalur cepat, median keseluruhan jatuh di 5 ms. Kalimat yang benar adalah jalur graph selesai dalam 2 sampai 10 ms dan jalur vector dalam 77 sampai 89 ms, bukan bahwa sistem menjadi lima belas kali lebih cepat.</p>
 
   <h3 id="h-generation">4.7 Generation</h3>
-  <p>Semua konfigurasi menerima 94 request yang sama. Konteks tidak berubah antar model, sehingga perbedaan hasil hanya berasal dari model, kuantisasi, adapter, dan prompt.</p>
+  <p>Keempat konfigurasi memakai 94 query ID yang sama. G1/G2 menerima konteks polos; G3/G4 menerima konteks berpenanda. Daftar <code>context_codes</code>, model, runtime, kuantisasi, prompt, dan decoding identik. Jadi perbedaan G3-G1 dan G4-G2 hanya penanda, sedangkan G2-G1 dan G4-G3 hanya adapter.</p>
 
   <figure class="fig">
     <div class="chart" data-kind="bars-h">
       <script type="application/json">
       {"aria":"Label precision per konfigurasi generation",
-       "labels":["G2 · Ollama Q4","G3 · NF4 base","G4 · NF4 + LoRA","G5 · NF4 v3","G6 · NF4 v3 + LoRA"],
-       "values":[0.530,0.433,0.753,0.681,0.858],
-       "colors":["#b3b3b3","#7a7a7a","#0072B2","#7a7a7a","#0072B2"],
-       "legend":[{"name":"base","color":"#7a7a7a"},{"name":"dengan adapter","color":"#0072B2"},{"name":"runtime berbeda","color":"#b3b3b3"}],
+       "labels":["G1 - base polos","G2 - LoRA polos","G3 - base berpenanda","G4 - LoRA berpenanda"],
+       "values":[0.433,0.753,0.681,0.858],
+       "colors":["#7a7a7a","#0072B2","#7a7a7a","#0072B2"],
+       "legend":[{"name":"base","color":"#7a7a7a"},{"name":"dengan adapter","color":"#0072B2"}],
        "max":1,"tick":0.25,"labelW":175,"axisTitle":"label precision"}
       </script>
     </div>
-    <figcaption><b>Gambar 3.</b> Label precision per konfigurasi. Warna menandai peran, bukan urutan: abu-abu adalah base model, biru adalah konfigurasi dengan adapter, dan abu-abu terang adalah G2 yang runtime serta kuantisasinya berbeda. Pasangan yang sah adalah G3 berbanding G4, dan G5 berbanding G6.</figcaption>
+    <figcaption><b>Gambar 3.</b> Label precision per konfigurasi. Abu-abu adalah base model, biru adalah konfigurasi dengan adapter. Dua kontras yang diuji adalah G1 berbanding G2 untuk efek fine-tuning pada konteks polos, dan G3 berbanding G4 untuk efek penanda setelah adapter ada.</figcaption>
   </figure>
 
   <div class="tablewrap"><table>
     <thead><tr><th>Config</th><th class="num">labelP</th><th class="num">labelR</th><th class="num">entGrounded</th><th class="num">Grounded</th><th class="num">evCited</th><th class="num">refAcc</th><th class="num">noCit</th></tr></thead>
     <tbody>
-      <tr><td>G2</td><td class="num">0.530</td><td class="num">0.313</td><td class="num">0.813</td><td class="num">0.668</td><td class="num">0.388</td><td class="num">0.936</td><td class="num">31</td></tr>
-      <tr><td>G3</td><td class="num">0.433</td><td class="num">0.251</td><td class="num">0.542</td><td class="num">0.530</td><td class="num">0.261</td><td class="num">0.649</td><td class="num">44</td></tr>
-      <tr><td>G4</td><td class="num">0.753</td><td class="num">0.452</td><td class="num">0.873</td><td class="num">0.883</td><td class="num">0.536</td><td class="num">0.989</td><td class="num">11</td></tr>
-      <tr><td>G5</td><td class="num">0.681</td><td class="num">0.500</td><td class="num">0.733</td><td class="num">0.722</td><td class="num">0.386</td><td class="num">0.840</td><td class="num">26</td></tr>
-      <tr><td><strong>G6</strong></td><td class="num best">0.858</td><td class="num best">0.556</td><td class="num">0.873</td><td class="num">0.883</td><td class="num">0.534</td><td class="num">0.989</td><td class="num">11</td></tr>
+      <tr><td>G1</td><td class="num">0.433</td><td class="num">0.251</td><td class="num">0.542</td><td class="num">0.530</td><td class="num">0.261</td><td class="num">0.649</td><td class="num">44</td></tr>
+      <tr><td>G2</td><td class="num">0.753</td><td class="num">0.452</td><td class="num">0.873</td><td class="num">0.883</td><td class="num">0.536</td><td class="num">0.989</td><td class="num">11</td></tr>
+      <tr><td>G3</td><td class="num">0.681</td><td class="num">0.500</td><td class="num">0.733</td><td class="num">0.722</td><td class="num">0.386</td><td class="num">0.840</td><td class="num">26</td></tr>
+      <tr><td><strong>G4</strong></td><td class="num best">0.858</td><td class="num best">0.556</td><td class="num">0.873</td><td class="num">0.883</td><td class="num">0.534</td><td class="num">0.989</td><td class="num">11</td></tr>
     </tbody>
   </table></div>
 
-  <p>Jarak antara grounded dan labelP adalah temuan utama di tabel ini. Dibanding G3, G4 menaikkan grounded dari 0,530 ke 0,883, tetapi labelP hanya dari 0,433 ke 0,753. Sebagian besar kenaikan berasal dari model yang jauh lebih jarang menolak dan jauh lebih patuh menyebut cardCode, bukan dari kemampuan memilih kartu yang benar. Kalau hanya grounded yang dilaporkan, gambarannya akan terlalu bagus.</p>
-  <p>Dibanding G4, G6 menambah labelP ke 0,858 tanpa mengubah grounded. Artinya perbaikan terakhir datang dari ketepatan pemilihan, bukan dari kepatuhan format, karena format sudah jenuh di G4.</p>
+  <p>Jarak antara grounded dan labelP adalah temuan utama di tabel ini. Dibanding G1, G2 menaikkan grounded dari 0,530 ke 0,883 dan labelP dari 0,433 ke 0,753. Kenaikan labelP tidak hanya coverage: 34 query mulai menyitir, satu berhenti, dan pada 49 query yang menyitir di kedua kondisi precision naik +0,115. Jadi adapter memperbaiki kepatuhan menyitir sekaligus pemilihan pada kohort bersama.</p>
+  <p>Dibanding G2, G4 menambah labelP ke 0,858 tanpa mengubah grounded. Keduanya memiliki 83 penyitir yang sama, dan precision pada kohort itu naik +0,106. Itu bukti seleksi yang lebih bersih, tetapi tetap deskriptif karena tidak ada interval untuk interaksi.</p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Kontras</th><th class="num">n</th><th class="num">Sitasi kiri</th><th class="num">Sitasi kanan</th><th class="num">Mulai</th><th class="num">Berhenti</th><th class="num">Common</th><th class="num">Delta resmi</th><th class="num">Delta common</th></tr></thead>
+    <tbody>
+      <tr><td>G2 vs G1</td><td class="num">84</td><td class="num">83</td><td class="num">50</td><td class="num">34</td><td class="num">1</td><td class="num">49</td><td class="num">+0,320</td><td class="num">+0,115</td></tr>
+      <tr><td>G3 vs G1</td><td class="num">84</td><td class="num">68</td><td class="num">50</td><td class="num">18</td><td class="num">0</td><td class="num">50</td><td class="num">+0,248</td><td class="num">+0,103</td></tr>
+      <tr><td>G4 vs G2</td><td class="num">84</td><td class="num">83</td><td class="num">83</td><td class="num">0</td><td class="num">0</td><td class="num">83</td><td class="num">+0,105</td><td class="num">+0,106</td></tr>
+      <tr><td>G4 vs G3</td><td class="num">84</td><td class="num">83</td><td class="num">68</td><td class="num">16</td><td class="num">1</td><td class="num">67</td><td class="num">+0,177</td><td class="num">+0,052</td></tr>
+    </tbody>
+  </table></div>
 
   <h3 id="h-genkategori">4.8 Label precision per kategori</h3>
   <p>Pola kenaikan tidak merata. Adapter memberi lompatan besar di kategori yang menuntut identifikasi relasi, dan hampir tidak bergerak di kategori yang bergantung pada kemiripan makna.</p>
 
   <div class="tablewrap"><table>
-    <thead><tr><th>Kategori</th><th class="num">G2</th><th class="num">G3</th><th class="num">G4</th><th class="num">G5</th><th class="num">G6</th></tr></thead>
+    <thead><tr><th>Kategori</th><th class="num">G1</th><th class="num">G2</th><th class="num">G3</th><th class="num">G4</th></tr></thead>
     <tbody>
-      <tr><td>structured_filter</td><td class="num">0.929</td><td class="num">0.774</td><td class="num">1.000</td><td class="num">0.774</td><td class="num">1.000</td></tr>
-      <tr><td>keyword</td><td class="num">0.333</td><td class="num">0.833</td><td class="num">1.000</td><td class="num">0.833</td><td class="num">1.000</td></tr>
-      <tr><td>references</td><td class="num">0.625</td><td class="num">0.724</td><td class="num">0.969</td><td class="num">0.732</td><td class="num">0.969</td></tr>
-      <tr><td>associated_relation</td><td class="num">0.357</td><td class="num">0.214</td><td class="num">0.607</td><td class="num">0.929</td><td class="num">0.929</td></tr>
-      <tr><td>cross_lingual</td><td class="num">0.533</td><td class="num">0.350</td><td class="num">0.700</td><td class="num">0.350</td><td class="num">0.700</td></tr>
-      <tr><td>semantic_effect</td><td class="num">0.533</td><td class="num">0.193</td><td class="num">0.567</td><td class="num">0.193</td><td class="num">0.567</td></tr>
-      <tr><td>mixed</td><td class="num">0.416</td><td class="num">0.025</td><td class="num">0.440</td><td class="num">0.092</td><td class="num">0.423</td></tr>
+      <tr><td>structured_filter</td><td class="num">0.774</td><td class="num">1.000</td><td class="num">0.774</td><td class="num">1.000</td></tr>
+      <tr><td>keyword</td><td class="num">0.833</td><td class="num">1.000</td><td class="num">0.833</td><td class="num">1.000</td></tr>
+      <tr><td>references</td><td class="num">0.724</td><td class="num">0.969</td><td class="num">0.732</td><td class="num">0.969</td></tr>
+      <tr><td>associated_relation</td><td class="num">0.214</td><td class="num">0.607</td><td class="num">0.929</td><td class="num">0.929</td></tr>
+      <tr><td>cross_lingual</td><td class="num">0.350</td><td class="num">0.700</td><td class="num">0.350</td><td class="num">0.700</td></tr>
+      <tr><td>semantic_effect</td><td class="num">0.193</td><td class="num">0.567</td><td class="num">0.193</td><td class="num">0.567</td></tr>
+      <tr><td>mixed</td><td class="num">0.025</td><td class="num">0.440</td><td class="num">0.092</td><td class="num">0.423</td></tr>
     </tbody>
   </table></div>
 
-  <p>References naik dari 0,724 ke 0,969 dan associated dari 0,214 ke 0,607. Keduanya menuntut model mengikuti pola yang eksplisit: daftar penyebut, atau satu kartu target. Adapter belajar pola itu dari data training.</p>
-  <p>Semantic dan mixed hampir datar dibanding G2. Relevansi semantik ditentukan retriever, bukan generator, sehingga fine-tuning tidak bisa memperbaikinya. G5 mixed 0,092 bahkan lebih buruk dari G3, tanda bahwa prompt v3 tanpa adapter mengganggu query gabungan. Adapter di G6 memulihkannya ke 0,423, tetapi tidak melampaui G4.</p>
+  <p>References naik dari 0,724 ke 0,969 dan associated dari 0,214 ke 0,607. Keduanya menuntut model mengikuti pola yang eksplisit: daftar penyebut, atau satu kartu target. Pola ini konsisten dengan distribusi training, tetapi bukan bukti bahwa adapter mempelajari mekanisme seleksi.</p>
+  <p>Semantic dan mixed tetap di bawah kategori lain meskipun naik dari G1 ke G2. Kenaikan itu terutama berasal dari model yang jauh lebih jarang menolak, bukan dari pemahaman makna, karena relevansi semantik ditentukan retriever. Pada mixed, penanda konteks hanya menaikkan G1 dari 0,025 ke 0,092, sementara G2 sudah 0,440. Adapter di G4 memulihkannya ke 0,423, masih di bawah G2.</p>
 
   <h3 id="h-paired">4.9 Uji berpasangan</h3>
   <p>Setiap perbandingan memakai query yang sama pada kedua konfigurasi. Interval dihitung dengan bootstrap pada pasangan, dan sign test dipakai untuk menguji arah.</p>
@@ -781,13 +764,13 @@
       <script type="application/json">
       {"aria":"Selisih berpasangan dengan interval kepercayaan 95 persen",
        "rows":[
-         {"label":"G4 vs G3 · labelP","diff":0.320,"lo":0.228,"hi":0.414},
-         {"label":"G4 vs G3 · grounded","diff":0.353,"lo":0.255,"hi":0.457},
-         {"label":"G4 vs G3 · evCited","diff":0.275,"lo":0.188,"hi":0.366},
-         {"label":"G5 vs G3 · labelP","diff":0.248,"lo":0.158,"hi":0.340},
-         {"label":"G6 vs G4 · labelP","diff":0.105,"lo":0.046,"hi":0.177},
-         {"label":"G6 vs G5 · labelP","diff":0.177,"lo":0.097,"hi":0.261},
-         {"label":"G6 vs G5 · entGrounded (p=0,23)","diff":0.140,"lo":0.065,"hi":0.221,"ns":true}],
+         {"label":"G2 vs G1 - labelP","diff":0.320,"lo":0.228,"hi":0.414},
+         {"label":"G2 vs G1 - grounded","diff":0.353,"lo":0.255,"hi":0.457},
+         {"label":"G2 vs G1 - evCited","diff":0.275,"lo":0.188,"hi":0.366},
+         {"label":"G3 vs G1 - labelP","diff":0.248,"lo":0.158,"hi":0.340},
+         {"label":"G4 vs G2 - labelP","diff":0.105,"lo":0.046,"hi":0.177},
+         {"label":"G4 vs G3 - labelP","diff":0.177,"lo":0.097,"hi":0.261},
+         {"label":"G4 vs G3 - entGrounded (p=0,23)","diff":0.140,"lo":0.065,"hi":0.221,"ns":true}],
        "max":0.5,"tick":0.1,"labelW":185,"right":168,"axisTitle":"selisih proporsi (Δ)"}
       </script>
     </div>
@@ -798,57 +781,56 @@
   <div class="tablewrap"><table>
     <thead><tr><th>Perbandingan</th><th>Metrik</th><th class="num">n</th><th class="num">Selisih</th><th>CI95</th><th class="num">p</th><th>W/L/T</th></tr></thead>
     <tbody>
-      <tr><td>G4 vs G3</td><td>labelP</td><td class="num">84</td><td class="num">+0.320</td><td>[+0.228, +0.414]</td><td class="num">&lt;0.0001</td><td>35/4/45</td></tr>
-      <tr><td>G4 vs G3</td><td>Grounded</td><td class="num">94</td><td class="num">+0.353</td><td>[+0.255, +0.457]</td><td class="num">&lt;0.0001</td><td>35/1/58</td></tr>
-      <tr><td>G4 vs G3</td><td>evCited</td><td class="num">94</td><td class="num">+0.275</td><td>[+0.188, +0.366]</td><td class="num">0.0029</td><td>49/23/22</td></tr>
-      <tr><td>G5 vs G3</td><td>labelP</td><td class="num">84</td><td class="num">+0.248</td><td>[+0.158, +0.340]</td><td class="num">&lt;0.0001</td><td>22/0/62</td></tr>
-      <tr><td>G6 vs G4</td><td>labelP</td><td class="num">84</td><td class="num">+0.105</td><td>[+0.046, +0.177]</td><td class="num">0.0215</td><td>9/1/74</td></tr>
-      <tr><td>G6 vs G5</td><td>labelP</td><td class="num">84</td><td class="num">+0.177</td><td>[+0.097, +0.261]</td><td class="num">0.0005</td><td>24/5/55</td></tr>
-      <tr><td>G6 vs G5</td><td>entGrounded</td><td class="num">94</td><td class="num">+0.140</td><td>[+0.065, +0.221]</td><td class="num">0.2295</td><td>16/9/69</td></tr>
+      <tr><td>G2 vs G1</td><td>labelP</td><td class="num">84</td><td class="num">+0.320</td><td>[+0.228, +0.414]</td><td class="num">&lt;0.0001</td><td>35/4/45</td></tr>
+      <tr><td>G2 vs G1</td><td>Grounded</td><td class="num">94</td><td class="num">+0.353</td><td>[+0.255, +0.457]</td><td class="num">&lt;0.0001</td><td>35/1/58</td></tr>
+      <tr><td>G2 vs G1</td><td>evCited</td><td class="num">94</td><td class="num">+0.275</td><td>[+0.188, +0.366]</td><td class="num">0.0029</td><td>49/23/22</td></tr>
+      <tr><td>G3 vs G1</td><td>labelP</td><td class="num">84</td><td class="num">+0.248</td><td>[+0.158, +0.340]</td><td class="num">&lt;0.0001</td><td>22/0/62</td></tr>
+      <tr><td>G4 vs G2</td><td>labelP</td><td class="num">84</td><td class="num">+0.105</td><td>[+0.046, +0.177]</td><td class="num">0.0215</td><td>9/1/74</td></tr>
+      <tr><td>G4 vs G3</td><td>labelP</td><td class="num">84</td><td class="num">+0.177</td><td>[+0.097, +0.261]</td><td class="num">0.0005</td><td>24/5/55</td></tr>
+      <tr><td>G4 vs G3</td><td>entGrounded</td><td class="num">94</td><td class="num">+0.140</td><td>[+0.065, +0.221]</td><td class="num">0.2295</td><td>16/9/69</td></tr>
     </tbody>
   </table></div>
 
-  <p>Efek adapter pada prompt v2, dari G3 ke G4, adalah +0,320; efek prompt v3 pada base, dari G3 ke G5, adalah +0,248. Kalau keduanya independen, menggabungkan adapter dan prompt v3 seharusnya menghasilkan sekitar +0,568 terhadap G3. Yang terjadi di G6 hanya +0,425. Selisih itu menunjukkan bahwa keduanya memperbaiki kegagalan yang tumpang tindih: setelah adapter memperbaiki sebagian, ruang yang tersisa untuk prompt mengecil.</p>
+  <p>Efek adapter pada prompt v2, dari G1 ke G2, adalah +0,320; efek prompt v3 pada base, dari G1 ke G3, adalah +0,248. Kalau keduanya independen, gabungannya sekitar +0,568 terhadap G1. Yang terjadi di G4 +0,425, sehingga interaksi deskriptif sekitar -0,142. Angka ini menunjukkan pola tumpang tindih, tetapi belum punya interval dan tidak boleh disebut mekanisme yang terbukti.</p>
   <p>Baris terakhir sengaja ditampilkan meskipun hasilnya lemah. Interval entGrounded tidak menyentuh nol, tetapi sign test memberi p = 0,2295 karena perubahannya tersebar di sedikit query dengan arah berlawanan. Memilih hanya metrik yang signifikan akan membuat gambarannya lebih rapi daripada datanya.</p>
 
-  <h3 id="h-relasional">4.10 Ketepatan target relasional</h3>
-  <p>Dari 28 query relasional, empat belas meminta level 2 dan empat belas meminta spell champion. Keduanya diperiksa dengan pertanyaan yang lebih ketat daripada labelP: apakah kode target yang diminta benar-benar disebut.</p>
+  <h3 id="h-relasional">4.10 Ketepatan target varian</h3>
+  <p>Dari 28 query varian, empat belas meminta level 2 dan empat belas meminta spell champion. Keduanya diperiksa dengan pertanyaan yang lebih ketat daripada labelP: apakah kode target yang diminta benar-benar disebut.</p>
 
   <figure class="fig">
     <div class="chart" data-kind="grouped-h">
       <script type="application/json">
-      {"aria":"Ketepatan target pada query relasional per model",
-       "labels":["G2","G3","G4","G5","G6"],
-       "series":[{"name":"level-up","values":[9,1,3,12,12]},
-                 {"name":"champion spell","values":[3,5,14,14,14]}],
+      {"aria":"Ketepatan target pada query varian per model",
+       "labels":["G1","G2","G3","G4"],
+       "series":[{"name":"level-up","values":[1,3,12,12]},
+                 {"name":"champion spell","values":[5,14,14,14]}],
        "max":15,"tick":3,"labelW":90,"integer":true,"values":true,
        "axisTitle":"target tepat (dari 14)","refLine":14,"refLabel":"plafon 14/14"}
       </script>
     </div>
-    <figcaption><b>Gambar 5.</b> Ketepatan target pada 14 query level-up dan 14 query champion spell. Champion spell sempurna sejak G4 karena nama kartu berbeda. Level-up baru membaik setelah konteks diberi penanda varian dari graph pada G5 dan G6. Anomali G3 (1/14) berasal dari runtime dan kuantisasi yang berbeda dari G2, bukan dari adapter.</figcaption>
+    <figcaption><b>Gambar 5.</b> Ketepatan target pada 14 query level-up dan 14 query champion spell. Champion spell sempurna pada G2 dan G4 karena nama kartu berbeda. Level-up baru membaik setelah konteks diberi penanda varian dari graph, yaitu pada G3 dan G4. Angka G1 yang rendah (1/14) mencerminkan base NF4 yang lebih sering menolak, bukan efek adapter.</figcaption>
   </figure>
 
   <div class="tablewrap"><table>
     <thead><tr><th>Model</th><th class="num">Level-up tepat</th><th class="num">Champion spell tepat</th></tr></thead>
     <tbody>
-      <tr><td>G2</td><td class="num">9/14</td><td class="num">3/14</td></tr>
-      <tr><td>G3</td><td class="num">1/14</td><td class="num">5/14</td></tr>
-      <tr><td>G4</td><td class="num">3/14</td><td class="num">14/14</td></tr>
-      <tr><td>G5</td><td class="num best">12/14</td><td class="num best">14/14</td></tr>
-      <tr><td>G6</td><td class="num best">12/14</td><td class="num best">14/14</td></tr>
+      <tr><td>G1</td><td class="num">1/14</td><td class="num">5/14</td></tr>
+      <tr><td>G2</td><td class="num">3/14</td><td class="num">14/14</td></tr>
+      <tr><td>G3</td><td class="num best">12/14</td><td class="num best">14/14</td></tr>
+      <tr><td>G4</td><td class="num best">12/14</td><td class="num best">14/14</td></tr>
     </tbody>
   </table></div>
 
-  <p>Champion spell sempurna sejak G4. Nama kartunya berbeda, Yasuo dan Yasuo's Steel Tempest, sehingga model bisa membedakan keduanya hanya dari teks. Level-up tidak demikian. Kartu dasar dan level 2 sama-sama bernama Garen, dan konteks menampilkan dua baris yang identik kecuali kodenya.</p>
+  <p>Champion spell sempurna sejak G2. Nama kartunya berbeda, Yasuo dan Yasuo's Steel Tempest, sehingga model bisa membedakan keduanya hanya dari teks. Level-up tidak demikian. Kartu dasar dan level 2 sama-sama bernama Garen, dan konteks menampilkan dua baris yang identik kecuali kodenya.</p>
 
   <pre class="formula">Konteks:
   - Garen (01DE012T1) | type=Unit | cost=5
   - Garen (01DE012)   | type=Unit | cost=5
 
-G4 menjawab:
+G2 menjawab:
   "Kartu level 2 dari Garen adalah Garen (01DE012)."        salah varian
 
-G6, setelah konteks diberi penanda dari graph:
+G4, setelah konteks diberi penanda dari graph:
   - Garen (01DE012T1) | variant=level 2 dari Garen | type=Unit | cost=5
   - Garen (01DE012)   | type=Unit | cost=5
 menjawab:
@@ -880,7 +862,7 @@ menjawab:
       <tr><td>baseline, urutan asli</td><td class="num">3/10</td><td>kondisi awal</td></tr>
       <tr><td>hanya kartu target</td><td class="num">8/10</td><td>kompetisi antar kandidat</td></tr>
       <tr><td>urutan dibalik</td><td class="num">8/10</td><td>bias posisi</td></tr>
-      <tr><td>penanda graph, urutan asli</td><td class="num">8/10</td><td>informasi relasional</td></tr>
+      <tr><td>penanda graph, urutan asli</td><td class="num">8/10</td><td>informasi varian</td></tr>
       <tr><td>penanda graph, urutan dibalik</td><td class="num">9/10</td><td>gabungan keduanya</td></tr>
       <tr><td>penanda gold, urutan asli</td><td class="num">10/10</td><td>batas atas, bukan sistem nyata</td></tr>
       <tr><td>minta jawab kode saja</td><td class="num">4/10</td><td>apakah masalahnya format</td></tr>
@@ -891,7 +873,7 @@ menjawab:
   <p>Penanda graph memberi 8/10 pada urutan asli, dan 9/10 ketika digabung dengan pembalikan. Karena masing-masing sendirian sudah mencapai 8/10, keduanya tidak bisa disebut independen. Yang bisa dikatakan: keduanya memperbaiki mekanisme yang sama, dan penanda menutup sisa kecil. Dengan sepuluh query dan decoding greedy yang masih bervariasi satu kasus antar run, ini bukti diagnostik, bukan bukti kausal.</p>
 
   <h3 id="h-audit">4.12 Audit klaim</h3>
-  <p>Dua puluh lima jawaban G6 diperiksa manual, tiga per kategori ditambah dua kegagalan relasional yang sudah diketahui. Sampel sengaja memuat kegagalan, bukan hanya jawaban yang terlihat baik.</p>
+  <p>Dua puluh lima jawaban G4 diperiksa manual, tiga per kategori ditambah dua kegagalan varian yang sudah diketahui. Sampel sengaja memuat kegagalan, bukan hanya jawaban yang terlihat baik.</p>
 
   <div class="tablewrap"><table>
     <thead><tr><th>Label</th><th class="num">Jumlah</th><th class="num">Porsi</th></tr></thead>
@@ -937,7 +919,7 @@ menjawab:
     </tbody>
   </table></div>
 
-  <p>Distribusinya timpang. Attribute dan effect mendominasi, sementara dua family relasional hanya 142 contoh. Ketimpangan ini menjelaskan mengapa adapter kuat di kutipan dan daftar, tetapi tidak menyelesaikan pemilihan varian: model jarang melihat contoh yang menuntut membedakan dua kartu bernama sama.</p>
+  <p>Distribusinya timpang. Attribute dan effect mendominasi, sementara dua family varian hanya 142 contoh. Ketimpangan ini konsisten dengan pola adapter yang kuat di kutipan dan daftar, tetapi belum menguji mengapa pemilihan varian tetap sulit. Itu tetap hipotesis, bukan mekanisme yang terbukti.</p>
 
   <div class="tablewrap"><table>
     <thead><tr><th>Aspek</th><th>Nilai</th></tr></thead>
@@ -954,7 +936,46 @@ menjawab:
 
   <div class="callout warn">
     <div class="ttl">Train loss rendah bukan bukti hafalan</div>
-    <p>Loss 0,029 menunjukkan model mudah menyesuaikan diri dengan template jawaban, dan gaya jawaban G4 memang sangat seragam. Tetapi loss rendah saja tidak membuktikan memorisasi. Yang bisa dikatakan: dataset terlalu mudah dari sisi format, dan itu membatasi seberapa jauh kenaikan labelP boleh ditafsirkan sebagai pemahaman baru.</p>
+    <p>Loss 0,029 menunjukkan model mudah menyesuaikan diri dengan template jawaban, dan gaya jawaban G2 memang sangat seragam. Tetapi loss rendah saja tidak membuktikan memorisasi. Yang bisa dikatakan: dataset terlalu mudah dari sisi format, dan itu membatasi seberapa jauh kenaikan labelP boleh ditafsirkan sebagai pemahaman baru.</p>
+  </div>
+
+  <h3 id="h-v03">4.14 Benchmark v0.3: stabilitas dan batas</h3>
+  <p>v0.2 tetap beku. v0.3 adalah superset: 94 query lama tidak diubah, lalu 46 query baru ditambahkan. Semua query baru masuk split evaluation dan diberi <code>subset</code>, <code>family_id</code>, serta <code>cluster_id</code>. Tujuannya bukan memperbesar angka, tetapi menguji apakah hasil v0.2 bertahan saat pertanyaan diparafrasekan.</p>
+
+  <p>Tambahan terdiri dari 8 query <code>attribute</code> majemuk, 8 <code>mention</code>, 12 <code>variant</code>, 12 <code>semantic</code>, dan 6 <code>refusal</code>. Dua belas query semantic hanya membentuk lima cluster karena merupakan parafrase dari lima efek yang sama. Karena itu jumlah query tidak sama dengan jumlah bukti independen.</p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Mode</th><th class="num">nDCG@10 v0.3</th><th class="num">nDCG@10 subset v0.2</th></tr></thead>
+    <tbody>
+      <tr><td>vector</td><td class="num">0,687</td><td class="num">0,718</td></tr>
+      <tr><td>graph</td><td class="num">0,463</td><td class="num">0,494</td></tr>
+      <tr><td>hybrid</td><td class="num">0,560</td><td class="num">0,617</td></tr>
+      <tr><td>hybrid_weighted</td><td class="num">0,681</td><td class="num">0,706</td></tr>
+      <tr><td>semantic_first</td><td class="num">0,622</td><td class="num">0,648</td></tr>
+      <tr><td><strong>intent_aware</strong></td><td class="num best">0,837</td><td class="num best">0,886</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note">Sumber: <code>benchmarks/baselines/v0.3/results.json</code>. 140 query, 124 bisa dijawab. Angka subset v0.2 dihitung dari query yang sama di dalam v0.3.</div>
+
+  <p>Pada 40 query tambahan, intent_aware 0,735 dan vector 0,621. Jarak antar mode menyempit dari 0,168 pada subset v0.2 menjadi 0,114 pada query tambahan. Keunggulan routing tidak hilang, tetapi sebagian besar keunggulan itu memang berasal dari query yang bisa dijawab graph secara langsung. Pada evaluation tanpa kategori <code>references</code> dan <code>associated_relation</code>, 17 query tersisa memberi 0,693 berbanding 0,687.</p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Keluarga tambahan</th><th class="num">Query</th><th class="num">Vector</th><th class="num">Intent-aware</th><th>Pembacaan</th></tr></thead>
+    <tbody>
+      <tr><td>attribute</td><td class="num">8</td><td class="num">1,000</td><td class="num">1,000</td><td>label dan filter memakai aturan yang sama</td></tr>
+      <tr><td>mention</td><td class="num">8</td><td class="num">0,728</td><td class="num best">1,000</td><td>graph menambah nilai</td></tr>
+      <tr><td>variant</td><td class="num">12</td><td class="num">0,771</td><td class="num best">1,000</td><td>graph menambah nilai</td></tr>
+      <tr><td>semantic</td><td class="num">12</td><td class="num">0,148</td><td class="num">0,118</td><td>sebagian parafrase masih leksikal</td></tr>
+    </tbody>
+  </table></div>
+
+  <p>Hasil semantic adalah temuan utama v0.3. Contoh "kartu yang membuat attack musuh menjadi nol" tidak memuat kata <code>frostbite</code>, sehingga vector hampir tidak menemukan kartu yang benar. Namun daftar parafrase lain masih memuat petunjuk seperti "membekukan", "stunned", atau "barrier". Jadi ini bukan uji "tanpa kata kunci" yang murni, melainkan bukti bahwa sistem masih bergantung pada leksikal.</p>
+
+  <p>Label parafrase semantic disalin dari query kanonik dengan efek yang sama, bukan anotasi independen. Statusnya tetap silver dan perlu review manusia. Skor rendah konsisten dengan kegagalan retrieval, tetapi label yang disalin berarti perbedaan cakupan label tidak independen. Tujuh cluster juga muncul di kedua split.</p>
+
+  <div class="callout warn">
+    <div class="ttl">Jangan menghitung parafrase sebagai sampel independen</div>
+    <p>Dua belas query semantic berada dalam lima cluster, dan tiga query frostbite berbagi label yang sama. Rata-rata per query pada query tambahan adalah 0,735, sedangkan rata-rata per cluster 0,864. Keduanya bukan estimasi populasi. Laporkan per keluarga, dan hitung interval dengan bootstrap per cluster, bukan per query.</p>
   </div>
 </section>
 
@@ -997,7 +1018,8 @@ menjawab:
     <li><strong>Evaluation 27 query.</strong> Interval kepercayaan lebar, dan aturan routing disusun dengan melihat development.</li>
     <li><strong>Satu penilai pada audit.</strong> Tidak buta dan tidak diuji konsistensinya.</li>
     <li><strong>Tanpa gold answer teks.</strong> Evaluasi generation berbasis sitasi dan klaim, bukan kecocokan kalimat.</li>
-    <li><strong>Latency tidak sebanding antar model</strong> ketika panjang jawaban berbeda. G3 cepat karena sering menolak.</li>
+    <li><strong>Latency tidak sebanding antar model</strong> ketika panjang jawaban berbeda. G1 cepat karena sering menolak.</li>
+    <li><strong>Hanya satu kuantisasi di grid.</strong> Seluruh perbandingan generation berjalan di NF4 karena hanya format itu yang muat di 6 GB dan mendukung pelatihan. Konfigurasi operasional berbasis Q4_K_M mencapai label precision 0,530 pada instruksi yang sama, lebih tinggi daripada base NF4 0,433. Karena itu sebagian keuntungan adapter kemungkinan berasal dari pemulihan presisi, dan besar efeknya tidak boleh digeneralisasi ke base model dengan kuantisasi yang lebih baik.</li>
   </ul>
 
   <div class="tablewrap"><table>
@@ -1005,23 +1027,23 @@ menjawab:
     <tbody>
       <tr><td>P10</td><td>Context filtering dan validasi kandidat terhadap batasan query</td><td>audit menunjukkan ini penyebab kesalahan terbanyak</td></tr>
       <tr><td>P11</td><td>RAGAS untuk faithfulness, context precision, context recall, answer relevancy</td><td>perlu judge independen, setelah baseline grounding ada</td></tr>
-      <tr><td>P12</td><td>B5 adapter dan audit antar-anotator</td><td>ditunda karena penanda konteks pada G5 dan G6 sudah memperbaiki level-up tanpa training ulang</td></tr>
+      <tr><td>P12</td><td>B5 adapter dan audit antar-anotator</td><td>ditunda karena penanda konteks pada G3 dan G4 sudah memperbaiki level-up tanpa training ulang</td></tr>
     </tbody>
   </table></div>
 
   <div class="callout good">
     <div class="ttl">Klaim yang didukung data</div>
-    <p>Routing per intent mengungguli strategi statis pada benchmark ini, terutama untuk pertanyaan relasional. Struktur graph berguna di tahap retrieval dan sebagai penanda konteks pada tahap generation. Fine-tuning meningkatkan ketepatan pemilihan entitas, tetapi belum menghilangkan kesalahan penerapan batasan semantik.</p>
+    <p>Routing per intent mengungguli strategi statis pada benchmark ini, terutama untuk pertanyaan varian. Struktur graph berguna di tahap retrieval dan sebagai penanda konteks pada tahap generation. Fine-tuning meningkatkan ketepatan pemilihan entitas, tetapi belum menghilangkan kesalahan penerapan batasan semantik.</p>
   </div>
 
   <div class="callout bad">
     <div class="ttl">Klaim yang tidak didukung</div>
-    <p>Bahwa graph selalu lebih baik daripada vector. Bahwa fine-tuning memperbaiki relevansi semantik. Bahwa sistem sudah andal untuk pertanyaan relasional yang menuntut pemilihan varian.</p>
+    <p>Bahwa graph selalu lebih baik daripada vector. Bahwa fine-tuning memperbaiki relevansi semantik. Bahwa sistem sudah andal untuk pertanyaan varian yang menuntut pemilihan varian.</p>
   </div>
 </section>
 
 <footer>
-  <p>Sumber angka: <code>benchmarks/results/v0.2.json</code>, <code>benchmarks/results/v0.2_extended.json</code>, <code>benchmarks/baselines/generation/</code>, <code>benchmarks/rag/diagnose_b3.jsonl</code>, <code>benchmarks/rag/claim_audit_b4b.jsonl</code>. Commit <code>f0b19c1</code>, branch <code>feat/system-integration</code>, korpus Data Dragon 7.11.0.</p>
+  <p>Sumber angka: <code>benchmarks/baselines/v0.2/results_core.json</code>, <code>benchmarks/baselines/v0.2/results_extended.json</code>, <code>benchmarks/baselines/generation/</code>, <code>benchmarks/baselines/generation/b3/diagnose_variant.jsonl</code>, <code>benchmarks/rag/claim_audit_b4b.jsonl</code>. Commit <code>f0b19c1</code>, branch <code>feat/system-integration</code>, korpus Data Dragon 7.11.0.</p>
 </footer>
 </main>
 </div>
@@ -1099,7 +1121,7 @@ menjawab:
       series.forEach(function(s,j){
         var v=s.values[i], y=y0+j*(rowH+gap), w=Math.max(0,(v/max)*plotW);
         var col=s.color||PAL[j%PAL.length];
-        out+='<rect x="'+labelW+'" y="'+y+'" width="'+w.toFixed(1)+'" height="'+rowH+'" fill="'+col+'"><title>'+esc(lab)+' · '+esc(s.name)+': '+fmt(v)+'</title></rect>';
+        out+='<rect x="'+labelW+'" y="'+y+'" width="'+w.toFixed(1)+'" height="'+rowH+'" fill="'+col+'"><title>'+esc(lab)+' - '+esc(s.name)+': '+fmt(v)+'</title></rect>';
         if(spec.values){
           var inside=(w>plotW*0.82);
           var tx=inside?(labelW+w-6):(labelW+w+4);
@@ -1125,8 +1147,8 @@ menjawab:
       var y=top+i*rowH+rowH/2;
       var a=series[0].values[i], b=series[1].values[i];
       out+='<line x1="'+sx(a).toFixed(1)+'" y1="'+y+'" x2="'+sx(b).toFixed(1)+'" y2="'+y+'" stroke="#9a9a9a" stroke-width="1.5"/>';
-      out+='<circle cx="'+sx(a).toFixed(1)+'" cy="'+y+'" r="6.2" fill="#fff" stroke="'+(series[0].color||PAL[0])+'" stroke-width="1.6"><title>'+esc(lab)+' · '+esc(series[0].name)+': '+p3(a)+'</title></circle>';
-      out+='<circle cx="'+sx(b).toFixed(1)+'" cy="'+y+'" r="3.8" fill="'+(series[1].color||PAL[1])+'"><title>'+esc(lab)+' · '+esc(series[1].name)+': '+p3(b)+'</title></circle>';
+      out+='<circle cx="'+sx(a).toFixed(1)+'" cy="'+y+'" r="6.2" fill="#fff" stroke="'+(series[0].color||PAL[0])+'" stroke-width="1.6"><title>'+esc(lab)+' - '+esc(series[0].name)+': '+p3(a)+'</title></circle>';
+      out+='<circle cx="'+sx(b).toFixed(1)+'" cy="'+y+'" r="3.8" fill="'+(series[1].color||PAL[1])+'"><title>'+esc(lab)+' - '+esc(series[1].name)+': '+p3(b)+'</title></circle>';
       out+='<text x="'+(labelW-10)+'" y="'+(y+4)+'" text-anchor="end" font-size="11" fill="'+INK+'">'+esc(lab)+'</text>';
       out+='<text x="'+(W-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="9.5" fill="'+MUT+'">'+p3(a-b)+'</text>';
     });
@@ -1203,7 +1225,7 @@ menjawab:
       out+='<text x="'+(labelW-10)+'" y="'+(y+4)+'" text-anchor="end" font-size="11" fill="'+INK+'">'+esc(r)+'</text>';
       values[i].forEach(function(v,j){
         var x=labelW+j*(cellW+gap), t=v/max;
-        out+='<rect x="'+x+'" y="'+(top+i*(cellH+gap))+'" width="'+cellW+'" height="'+cellH+'" rx="6" fill="'+shade(v)+'"><title>'+esc(rows[i])+' · '+esc(cols[j])+': '+iv(v)+'/10</title></rect>';
+        out+='<rect x="'+x+'" y="'+(top+i*(cellH+gap))+'" width="'+cellW+'" height="'+cellH+'" rx="6" fill="'+shade(v)+'"><title>'+esc(rows[i])+' - '+esc(cols[j])+': '+iv(v)+'/10</title></rect>';
         out+='<text x="'+(x+cellW/2)+'" y="'+(top+i*(cellH+gap)+cellH/2+10)+'" font-size="26" font-weight="700" fill="'+(t>0.55?"#fff":INK)+'" text-anchor="middle">'+iv(v)+'</text>';
       });
     });
@@ -1333,9 +1355,9 @@ menjawab:
   }
 
   function qDetail(q){
-    var h='<h4>'+esc(q.id)+' · '+esc(q.cat)+'</h4>';
+    var h='<h4>'+esc(q.id)+' - '+esc(q.cat)+'</h4>';
     h+='<p><b>Query.</b> '+esc(q.q)+'</p>';
-    h+='<p><b>Split.</b> '+esc(q.split||'-')+' · <b>Bahasa.</b> '+esc(q.lang||'-')+' · <b>Bisa dijawab.</b> '+(q.ans?'ya':'tidak, seharusnya ditolak')+'</p>';
+    h+='<p><b>Split.</b> '+esc(q.split||'-')+' - <b>Bahasa.</b> '+esc(q.lang||'-')+' - <b>Bisa dijawab.</b> '+(q.ans?'ya':'tidak, seharusnya ditolak')+'</p>';
     if(q.labels.length){
       h+='<h5>Label ('+q.labels.length+')</h5>';
       h+='<div class="tablewrap"><table><thead><tr><th>Kode</th><th>Nama</th><th>Metode</th></tr></thead><tbody>';
@@ -1349,7 +1371,7 @@ menjawab:
       h+='<h5>Evidence wajib</h5><p>'+q.req.map(function(e){return esc(e[0])+' <span class="dim">('+esc(e[1]||'')+')</span>';}).join(', ')+'</p>';
     }
     if(q.ctx.length){
-      h+='<h5>Konteks ('+q.ctx.length+')</h5><p>'+q.ctx.map(function(c){return esc(c)+' <span class="dim">'+esc(nm(c))+'</span>';}).join(' · ')+'</p>';
+      h+='<h5>Konteks ('+q.ctx.length+')</h5><p>'+q.ctx.map(function(c){return esc(c)+' <span class="dim">'+esc(nm(c))+'</span>';}).join(' - ')+'</p>';
     }
     return h;
   }
@@ -1359,7 +1381,7 @@ menjawab:
     h+='<h5>System</h5><pre>'+esc(SYS)+'</pre>';
     h+='<h5>User</h5><pre>'+esc(t.user)+'</pre>';
     h+='<h5>Assistant</h5><pre>'+esc(t.asst)+'</pre>';
-    if(t.ctx.length) h+='<h5>Konteks ('+t.ctx.length+')</h5><p>'+t.ctx.map(function(c){return esc(c)+' <span class="dim">'+esc(nm(c))+'</span>';}).join(' · ')+'</p>';
+    if(t.ctx.length) h+='<h5>Konteks ('+t.ctx.length+')</h5><p>'+t.ctx.map(function(c){return esc(c)+' <span class="dim">'+esc(nm(c))+'</span>';}).join(' - ')+'</p>';
     return h;
   }
 

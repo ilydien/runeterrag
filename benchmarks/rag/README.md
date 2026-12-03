@@ -27,7 +27,7 @@ Atau langsung:
 
 ```bash
 python -m benchmarks.rag.export_requests \
-  --results benchmarks/results/v0.2_extended.json \
+  --results benchmarks/baselines/v0.2/results_extended.json \
   --queries benchmarks/queries_v0.2.jsonl \
   --mode intent_aware \
   --output benchmarks/rag/requests_v0.2.jsonl
@@ -61,6 +61,33 @@ python -m benchmarks.rag.generate \
   --temperature 0.0 \
   --output benchmarks/rag/answers_b2.jsonl
 ```
+
+## Kontrak kondisi generation
+
+Empat kondisi memakai daftar `context_codes` yang sama:
+
+| Kondisi | Konteks | Adapter |
+|---|---|---|
+| G1 | polos | tidak |
+| G2 | polos | ya |
+| G3 | berpenanda | tidak |
+| G4 | berpenanda | ya |
+
+Request per kondisi dibangun oleh:
+
+```bash
+python -m benchmarks.rag.conditions --build --run-dir benchmarks/rag/runs/gen-2x2-v1
+python -m benchmarks.rag.conditions --dry-run --run-dir benchmarks/rag/runs/gen-2x2-v1
+python -m benchmarks.rag.conditions --finalize --run-dir benchmarks/rag/runs/gen-2x2-v1
+```
+
+`--finalize` mendaftarkan empat file jawaban ke manifest run dan menandai
+status `complete`. Jangan menandai selesai bila salah satu kondisi belum
+mencapai 94 jawaban.
+
+Jalur `generate_peft.py` menerima `--condition`, `--run-id`, dan
+`--request-manifest`. Jangan memakai `requests_v0.3.jsonl` untuk semua kondisi:
+berkas itu sudah berisi penanda dan hanya cocok untuk G3/G4.
 
 ## Format
 
@@ -98,7 +125,7 @@ perbandingan B2/B3.
 | `invalid_citations` | sitasi ke cardCode yang tidak ada di korpus |
 | `evidence_cited_recall` | proporsi bukti wajib yang benar-benar dikutip |
 | `refusal_rate` / `refusal_accuracy` | perilaku menolak, diuji pada 10 query out-of-scope |
-| `label_precision` | proporsi kartu yang disitir yang benar-benar jawaban menurut label silver |
+| `label_precision` | proporsi kartu yang disitir yang benar-benar jawaban menurut label silver; jawaban tanpa sitasi dihitung nol |
 | `label_recall` | proporsi label silver yang disitir |
 | `variant_grounded_rate` | dari sitasi yang menyebut kartu, berapa yang varian tepatnya ada di konteks |
 | `variant_mismatch` | menyitir varian yang tidak ada di konteks (mis. level 2 padahal konteks hanya versi dasar) |
@@ -113,9 +140,11 @@ Tiga lapis grounding, sesuai audit:
 | Variant grounding | apakah varian tepatnya didukung konteks? | `variant_grounded_rate`, `variant_mismatch` |
 | Claim grounding | apakah isi klaimnya didukung evidence? | belum ada, butuh LLM judge |
 
-`grounded_rate` adalah **proxy grounding**, bukan faithfulness penuh. Klaim
-seperti "kartu ini memberi Barrier" tetap bisa salah walau sitasinya valid.
-Untuk itu perlu RAGAS atau penilaian manusia.
+`grounded_rate` adalah **proxy grounding kode**, bukan faithfulness penuh dan
+bukan claim support. Klaim seperti "kartu ini memberi Barrier" tetap bisa
+salah walau sitasinya valid. Untuk itu perlu RAGAS atau penilaian manusia.
+Jangan menyebut `grounded_macro` sebagai prevalensi sitasi yang salah; angka
+itu turun karena refusal tanpa sitasi, termasuk refusal yang benar.
 
 ## Membandingkan B2 dan B3
 

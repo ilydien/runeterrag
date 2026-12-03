@@ -35,3 +35,7 @@ benchmarks/rag/adapter/
 .venv-train/
 benchmarks/rag/audit_*.json
 benchmarks/rag/diagnose_*.jsonl
+
+# Run generation baru: request dan manifest disimpan, jawaban diabaikan
+benchmarks/rag/runs/*/answers/
+benchmarks/rag/runs/*/logs/

@@ -1,5 +1,10 @@
 # Benchmark RuneTerraG
 
+## Manifest artefak
+
+Artefak beku dan run baru diverifikasi lewat manifest. Jalankan
+`make manifest-verify` dan `make validate`. Detail: `benchmarks/manifests/README.md`.
+
 Benchmark ini memakai **silver-standard relevance labels**. Label disusun dari
 aturan deterministik, field Data Dragon, markup, dan aturan teks. Label bukan
 ground truth yang divalidasi ahli.
@@ -153,10 +158,11 @@ Interpretasi:
 - RRF dengan bobot sama menurunkan vector pada query semantic. Weighted RRF
   mengembalikannya ke level vector.
 - Routing mengangkat kategori yang memang butuh relasi: references
-  nDCG 0.560 -> 1.000, associated relation 0.741 -> 0.987.
-- Pada kategori semantic dan cross-lingual, `intent_aware` hanya meneruskan ke
-  vector, jadi hasilnya setara. Itu hasil yang diharapkan, bukan kemenangan
-  graph.
+  nDCG 0.560 -> 1.000, variant 0.741 -> 0.987.
+- Pada kategori semantic dan cross-lingual, `intent_aware` hampir setara
+  dengan vector pada v0.2 (0.503 berbanding 0.482; 0.597 berbanding 0.591).
+  Itu bukan kemenangan graph. Pada v0.3, semantic justru 0.118 berbanding
+  0.148.
 - Expansion tidak mengubah ranking (`MRR` sama), tetapi menaikkan
   `evidence_recall` 0.572 -> 0.589 dan `context_size` 9.1 -> 14.5.
 
@@ -173,6 +179,52 @@ make rag-evaluate   # metrik sitasi, grounding, refusal, uji berpasangan
 ```
 
 Detail: `benchmarks/rag/README.md`.
+
+### Membaca B2-B4
+
+Angka `labelP` resmi memberi nol pada jawaban tanpa sitasi. Karena itu delta
+resmi mencampur citation coverage dengan precision. Untuk B2, coverage naik
+dari 50/84 ke 83/84; 34 query mulai menyitir. Pada 49 penyitir bersama,
+precision naik +0,115. Untuk B3, 18 query mulai menyitir; pada 50 penyitir
+bersama, precision naik +0,103. G4-G2 memiliki 83 penyitir yang sama dengan
+delta +0,106. Interaksi B4 sekitar -0,142 dan hanya deskriptif.
+
+## Benchmark v0.3 (superset)
+
+v0.3 tidak menimpa v0.2. Isinya 94 query v0.2 yang tidak diubah, ditambah 46
+query baru: 8 `attribute`, 8 `mention`, 12 `variant`, 12 `semantic`, dan 6
+`refusal`. Semua query baru masuk split evaluation dan diberi `subset`,
+`family_id`, serta `cluster_id`.
+
+```bash
+make benchmark-build-v03
+make benchmark-v03
+```
+
+Berkas: `queries_v0.3.jsonl` dan `baselines/v0.3/results.json` (salinan kanonis dari `results/v0.3.json`).
+
+Hasil top-10, 124 query yang bisa dijawab:
+
+| Mode | nDCG@10 |
+|---|---:|
+| vector | 0,687 |
+| graph | 0,463 |
+| hybrid | 0,560 |
+| hybrid_weighted | 0,681 |
+| semantic_first | 0,622 |
+| intent_aware | 0,837 |
+
+Pada subset v0.2, intent_aware tetap 0,886. Pada 40 query tambahan, 0,735.
+Keluarga `semantic` turun ke 0,118 berbanding vector 0,148 pada 12 query yang
+hanya membentuk lima cluster. Sebagian parafrase masih memuat petunjuk
+leksikal, jadi ini bukan uji "tanpa kata kunci" yang murni. Tujuh cluster juga
+muncul di kedua split.
+
+Nama keluarga menggantikan istilah "relasional". Yang dulu disebut 28 query
+relasional adalah 14 level-up dan 14 champion spell, yaitu keluarga `variant`.
+
+Label parafrase semantic disalin dari query kanonik dengan efek yang sama,
+bukan anotasi independen. Statusnya tetap silver dan perlu review manusia.
 
 ## Batasan
 

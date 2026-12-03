@@ -87,6 +87,8 @@ Tidak memakai JetBrains Mono.
 | `make reset-graph` | hapus semua node/edge |
 | `make down` | hentikan semua service |
 | `make test` | jalankan pytest lokal |
+| `make validate` | validasi manifest, kontrak 2x2, kohort, retrieval, filter, dan klaim dokumen |
+| `make manifest-verify` | verifikasi checksum artefak beku |
 
 ## Run lokal (tanpa Docker)
 
@@ -192,6 +194,8 @@ Benchmark silver-standard ada di `benchmarks/`.
 make benchmark-build      # core 47 query -> benchmarks/queries.jsonl
 make benchmark-extended   # core + ekstensi -> benchmarks/queries_v0.2.jsonl
 make benchmark            # jalankan semua mode pada query core
+make benchmark-build-v03  # v0.2 + 46 query baru -> queries_v0.3.jsonl
+make benchmark-v03        # jalankan semua mode pada v0.3
 ```
 
 Mode:
@@ -225,9 +229,28 @@ hybrid_weighted nDCG 0.816   nDCG 0.706
 intent_aware    nDCG 0.893   nDCG 0.886
 ```
 
-Routing mengangkat query relasional (references nDCG 0.560 -> 1.000,
-associated relation 0.741 -> 0.987) dan tidak menurunkan query semantic,
-karena query semantic diteruskan ke vector.
+Routing mengangkat query yang bisa dijawab graph: `mention` nDCG 0.560 ->
+1.000 dan `variant` 0.741 -> 0.987 pada v0.2. Pada kategori semantic, vector
+0.482 dan intent-aware 0.503; pada cross-lingual 0.591 dan 0.597. Jadi hasilnya
+hampir setara pada v0.2, bukan bukti keunggulan graph. Istilah "relasional"
+tidak dipakai lagi sebagai nama keluarga; yang dimaksud adalah 14 level-up dan
+14 champion spell.
+
+Hasil v0.3 (140 query, 124 bisa dijawab, top-10, silver labels):
+
+```text
+vector          nDCG 0.687
+graph           nDCG 0.463
+hybrid          nDCG 0.560
+hybrid_weighted nDCG 0.681
+intent_aware    nDCG 0.837
+```
+
+Pada subset v0.2, intent_aware tetap 0.886. Pada 40 query tambahan, 0.735.
+Keluarga `semantic` turun ke 0.118 berbanding vector 0.148. Sebagian parafrase
+masih memuat petunjuk leksikal, dan 12 query semantic hanya membentuk lima
+cluster, jadi ini bukan uji generalisasi semantik yang independen. Detail:
+`benchmarks/README.md`.
 
 Label dibuat dari aturan deterministik, markup, associated role, dan aturan
 teks. Label semantic effect masih silver dan belum divalidasi ahli. Detail dan
