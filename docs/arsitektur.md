@@ -7,7 +7,7 @@ Menjawab pertanyaan tentang kartu Legends of Runeterra dengan **Hybrid Graph RAG
 - **Graph DB (Neo4j)** → fakta, filter, relasi, agregasi.
 - **Vector DB (Qdrant)** → kemiripan makna/deskripsi.
 - **BM25/full-text** → nama kartu eksak.
-- **LLM** → routing intent dan penyusunan jawaban dengan sitasi `cardCode`.
+- **LLM** → penyusunan jawaban dengan sitasi `cardCode`.
 
 ## Alur
 
@@ -15,7 +15,7 @@ Menjawab pertanyaan tentang kartu Legends of Runeterra dengan **Hybrid Graph RAG
 Pertanyaan (ID/EN)
    │
    ├─ Entity linking (aliases.json + fuzzy)
-   ├─ Intent router
+   ├─ Pemilihan mode retrieval (vector/graph/hybrid)
    │
    ├─ Graph search (Cypher template) ─┐
    ├─ Vector search (Qdrant) ──────────┤

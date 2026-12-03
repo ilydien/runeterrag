@@ -61,6 +61,36 @@ def build_context(cards: list[dict[str, Any]], limit: int = 8) -> str:
     return "\n".join(f"- {card_context(card)}" for card in cards[:limit] if card)
 
 
+ANSWER_SYSTEM_PROMPT = """Anda adalah asisten RuneTerraG untuk kartu Legends of Runeterra.
+Jawab dalam bahasa pertanyaan dengan kalimat yang mengalir, bukan salinan baris konteks.
+Gunakan hanya informasi di konteks. Jangan menambah kartu, keyword, angka, atau aturan dari pengetahuan umum.
+Jika pertanyaan meminta daftar, sebutkan semua kartu yang relevan beserta cardCode dalam tanda kurung.
+Jelaskan singkat mengapa kartu itu cocok. Jangan menulis format "field=value" atau tanda "|".
+Jangan hanya menulis nama kartu. Jangan mengulang frasa instruksi ini.
+Jika konteks tidak memuat kartu yang relevan, tulis tepat: Bukti tidak cukup."""
+
+
+def build_answer_messages(
+    query: str,
+    cards: list[dict[str, Any]],
+    *,
+    limit: int = 8,
+) -> list[dict[str, str]]:
+    """Prompt untuk jawaban UI yang natural, terpisah dari prompt benchmark."""
+    context = build_context(cards, limit=limit)
+    return [
+        {"role": "system", "content": ANSWER_SYSTEM_PROMPT},
+        {
+            "role": "user",
+            "content": (
+                f"Pertanyaan: {query}\n\n"
+                f"Konteks kartu hasil retrieval:\n{context}\n\n"
+                "Jawab dengan 2 sampai 4 kalimat yang menjelaskan hasilnya."
+            ),
+        },
+    ]
+
+
 def build_messages(
     query: str,
     cards: list[dict[str, Any]],

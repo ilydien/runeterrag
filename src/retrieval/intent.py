@@ -150,15 +150,23 @@ def resolve_card_name(name: str, *, prefer_base_champion: bool = False) -> str |
 
 
 _TARGET_RE = re.compile(
-    r"(?:menyebut|references?|mentions?|menghasilkan|creates?)\s+(.+)$",
+    r"(?:menyebut|references?|mentions?|menghasilkan|membuat|menciptakan|creates?)\s+(.+)$",
     re.IGNORECASE,
 )
 _LEVEL_RE = re.compile(
     r"(?:level\s*2|level\s*up|naik\s*level)\s*(?:dari|of)?\s+(.+)$",
     re.IGNORECASE,
 )
+_LEVEL_REVERSE_RE = re.compile(
+    r"^(.+?)\s+level\s*(?:2|up)$",
+    re.IGNORECASE,
+)
 _CHAMPION_SPELL_RE = re.compile(
     r"(?:spell\s*champion|champion\s*spell)\s*(?:dari|of)?\s+(.+)$",
+    re.IGNORECASE,
+)
+_CHAMPION_SPELL_REVERSE_RE = re.compile(
+    r"^(.+?)\s+(?:spell\s*champion|champion\s*spell)$",
     re.IGNORECASE,
 )
 _OUT_OF_SCOPE_RE = re.compile(
@@ -211,6 +219,19 @@ def classify_intent(
             )
             return result
 
+    reverse_level = _LEVEL_REVERSE_RE.search(_clean_target(query))
+    if reverse_level:
+        target_name = _clean_target(reverse_level.group(1))
+        target_code = resolve_card_name(target_name, prefer_base_champion=True)
+        if target_code:
+            result.update(
+                intent="level_up",
+                target_name=target_name,
+                target_code=target_code,
+                filters={},
+            )
+            return result
+
     level_match = _LEVEL_RE.search(_clean_target(query))
     if level_match:
         target_name = _clean_target(level_match.group(1))
@@ -218,6 +239,19 @@ def classify_intent(
         if target_code:
             result.update(
                 intent="level_up",
+                target_name=target_name,
+                target_code=target_code,
+                filters={},
+            )
+            return result
+
+    reverse_spell = _CHAMPION_SPELL_REVERSE_RE.search(_clean_target(query))
+    if reverse_spell:
+        target_name = _clean_target(reverse_spell.group(1))
+        target_code = resolve_card_name(target_name, prefer_base_champion=True)
+        if target_code:
+            result.update(
+                intent="champion_spell",
                 target_name=target_name,
                 target_code=target_code,
                 filters={},

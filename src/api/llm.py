@@ -13,7 +13,7 @@ from typing import Any
 import httpx
 
 from src.common import config
-from src.generation.prompt import build_messages
+from src.generation.prompt import build_answer_messages
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +29,7 @@ def generate_answer(
     if not enabled() or not cards:
         return None
 
-    messages = build_messages(query, cards)
+    messages = build_answer_messages(query, cards)
     if not messages[-1]["content"].strip():
         return None
 

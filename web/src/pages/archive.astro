@@ -20,8 +20,8 @@ import '../styles/workspace.css';
 
 <script>
   import { formatNumber, escapeHtml, loadCatalog, type Card, type Catalog } from '../lib/catalog';
-  import { answerQuery, type ArchiveAnswer } from '../lib/archive-engine';
-  import { apiOnline, queryApi } from '../lib/api';
+  import { answerQuery, type AnswerBlock, type ArchiveAnswer } from '../lib/archive-engine';
+  import { apiOnline, queryApi, type RetrievalMode } from '../lib/api';
   import {
     buildAnswerGraph,
     buildOverviewGraph,
@@ -45,6 +45,8 @@ import '../styles/workspace.css';
   const selectionClose = document.querySelector<HTMLButtonElement>('#graph-selection-close');
 
   const messages = document.querySelector<HTMLElement>('#chat-messages');
+  const chatBackTop = document.querySelector<HTMLButtonElement>('#chat-back-top');
+  const retrievalSwitch = document.querySelector<HTMLElement>('#retrieval-switch');
   const form = document.querySelector<HTMLFormElement>('#chat-form');
   const input = document.querySelector<HTMLInputElement>('#chat-input');
   const submit = document.querySelector<HTMLButtonElement>('#chat-submit');
@@ -52,8 +54,34 @@ import '../styles/workspace.css';
   let catalog: Catalog | null = null;
   let graphView: GraphView | null = null;
   let overview: GraphPayload | null = null;
+  const MODE_LABELS: Record<string, string> = {
+    vector: 'Vector',
+    graph: 'Graph',
+    hybrid: 'Hybrid',
+    hybrid_expand: 'Hybrid + Expansion',
+    semantic_first: 'Semantic First',
+    hybrid_weighted: 'Hybrid Weighted',
+  };
+
   let busy = false;
   let selected: GraphNodeData | null = null;
+  let retrievalMode: RetrievalMode = 'hybrid';
+
+  retrievalSwitch?.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-mode]');
+    if (!button?.dataset.mode) return;
+    retrievalMode = button.dataset.mode as RetrievalMode;
+    retrievalSwitch.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((item) => {
+      item.setAttribute('aria-pressed', String(item === button));
+    });
+  });
+
+  messages?.addEventListener('scroll', () => {
+    if (chatBackTop) chatBackTop.hidden = messages.scrollTop < 280;
+  });
+  chatBackTop?.addEventListener('click', () => {
+    messages?.scrollTo({ top: 0, behavior: 'smooth' });
+  });
 
   const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
@@ -139,6 +167,26 @@ import '../styles/workspace.css';
     return `/atlas/${query ? `?${query}` : ''}`;
   }
 
+  function blockHtml(block: AnswerBlock): string {
+    if (block.type === 'heading') {
+      return `<h4 class="chat-answer-subhead">${escapeHtml(block.text || '')}</h4>`;
+    }
+    if (block.type === 'paragraph') {
+      return `<p class="chat-answer-paragraph">${escapeHtml(block.text || '')}</p>`;
+    }
+    if (block.type === 'kv') {
+      const items = (block.items || []) as Array<{ label: string; value: string | number }>;
+      return `<dl class="chat-answer-kv">${items
+        .map((item) => `<div><dt>${escapeHtml(item.label)}</dt><dd>${escapeHtml(String(item.value))}</dd></div>`)
+        .join('')}</dl>`;
+    }
+    if (block.type === 'bullets') {
+      const items = (block.items || []) as string[];
+      return `<ul class="chat-answer-bullets">${items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`;
+    }
+    return `<div class="chat-answer-text"><span class="chat-answer-label">${escapeHtml(block.title || '')}</span><p>${escapeHtml(block.text || '')}</p></div>`;
+  }
+
   function answerHtml(answer: ArchiveAnswer): string {
     const kindLabel =
       answer.kind === 'keyword'
@@ -167,13 +215,21 @@ import '../styles/workspace.css';
           )} in Atlas <span aria-hidden="true">→</span></a>`
         : '';
 
+    const body = answer.blocks?.length
+      ? `<div class="chat-answer-blocks">${answer.blocks.map(blockHtml).join('')}</div>`
+      : `<p class="chat-answer-summary">${escapeHtml(answer.summary)}</p>`;
+    const sourceNote = answer.source === 'local'
+      ? `<p class="chat-source-note">Jawaban ini memakai katalog lokal karena API tidak tersedia.</p>`
+      : '';
+
     return `
       <div class="chat-answer-head">
         <span class="tag">${kindLabel}</span>
         <span class="result-count">${formatNumber(answer.total)} ${answer.total === 1 ? 'card' : 'cards'}</span>
       </div>
       <h3>${escapeHtml(answer.title)}</h3>
-      <p class="chat-answer-summary">${escapeHtml(answer.summary)}</p>
+      ${sourceNote}
+      ${body}
       ${bars}
       ${cards}
       ${atlas}
@@ -198,7 +254,7 @@ import '../styles/workspace.css';
     let answer: ArchiveAnswer | null = null;
     try {
       if (await apiOnline()) {
-        const response = await queryApi(query);
+        const response = await queryApi(query, 10, undefined, retrievalMode);
         const cards = response.cards
           .map((item) => {
             const code = item.cardCode || item.card_code;
@@ -208,8 +264,26 @@ import '../styles/workspace.css';
           .filter((card): card is Card => Boolean(card));
         answer = {
           kind: 'cards',
-          title: response.llm_used ? 'Hybrid answer' : 'Hybrid evidence',
+          title:
+            response.answer_type === 'definition'
+              ? 'Definition'
+              : response.answer_type === 'card'
+                ? 'Card'
+                : response.answer_type === 'relation'
+                ? 'Relation'
+                : response.answer_type === 'list'
+                  ? 'Cards'
+                  : response.answer_type === 'refusal'
+                    ? 'Refusal'
+                    : response.answer_type === 'semantic'
+                      ? `${MODE_LABELS[response.retrieval_mode || 'hybrid'] ?? 'Hybrid'} answer`
+                      : response.llm_used
+                        ? 'Answer'
+                        : 'Evidence',
           summary: response.answer,
+          blocks: response.answer_blocks,
+          source: 'api',
+          retrievalMode: response.retrieval_mode,
           cards,
           total: cards.length,
           query,
@@ -221,7 +295,7 @@ import '../styles/workspace.css';
 
     if (!answer) {
       await sleep(420);
-      answer = answerQuery(catalog, query);
+      answer = { ...answerQuery(catalog, query), source: 'local' };
     }
 
     loading.remove();

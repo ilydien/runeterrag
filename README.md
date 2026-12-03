@@ -47,7 +47,12 @@ perbedaan port antara web dan API.
 
 Asset turunan **tidak di-commit** ke Git. Jika `data/image` tidak tersedia,
 `prepare-assets.py` membuat thumbnail placeholder agar clean clone tetap bisa
-build dan menampilkan kartu.
+build dan menampilkan kartu. Untuk mengambil artwork asli dan meregenerasi
+thumbnail:
+
+```bash
+make fetch-card-images
+```
 
 ```bash
 # generate web/public/data/*.json + web/public/cards/*.webp
@@ -129,7 +134,7 @@ python -m src.vector.search "kartu yang membekukan musuh"
 │  ├─ common/                 # config, model, text helper
 │  ├─ graph/                  # extract, load, queries, validate, reset
 │  ├─ vector/                 # teks embedding, schema, ingest, search
-│  ├─ retrieval/              # intent, graph ranking, RRF, hybrid
+│  ├─ retrieval/              # graph ranking, RRF, hybrid, mode demo
 │  └─ api/                    # FastAPI, LLM adapter
 ├─ web/                       # Astro UI + nginx proxy
 ├─ tests/
@@ -207,13 +212,10 @@ hybrid
 hybrid_expand
 hybrid_weighted
 semantic_first
-intent_aware
 ```
 
-`intent_aware` memilih retriever berdasarkan intent: graph attributes untuk
-filter, `REFERENCES` untuk "kartu yang menyebut X", `ASSOCIATED_WITH` untuk
-level-up dan champion spell, vector untuk semantic dan cross-lingual, serta
-vector ber-filter + graph expansion untuk query campuran.
+Tidak ada router yang memilih mode otomatis. Pada demo, mode dipilih eksplisit
+lewat UI. Pada benchmark, setiap mode dijalankan pada himpunan query yang sama.
 
 Metrik retrieval: Recall@K, Precision@K, MRR, nDCG@K, latency p50/p95.
 Metrik evidence: evidence recall/precision/completeness, context size.
@@ -226,15 +228,15 @@ vector          nDCG 0.821   nDCG 0.718
 graph           nDCG 0.600   nDCG 0.494
 hybrid          nDCG 0.710   nDCG 0.617
 hybrid_weighted nDCG 0.816   nDCG 0.706
-intent_aware    nDCG 0.893   nDCG 0.886
+semantic_first  nDCG 0.721   nDCG 0.648
 ```
 
-Routing mengangkat query yang bisa dijawab graph: `mention` nDCG 0.560 ->
-1.000 dan `variant` 0.741 -> 0.987 pada v0.2. Pada kategori semantic, vector
-0.482 dan intent-aware 0.503; pada cross-lingual 0.591 dan 0.597. Jadi hasilnya
-hampir setara pada v0.2, bukan bukti keunggulan graph. Istilah "relasional"
-tidak dipakai lagi sebagai nama keluarga; yang dimaksud adalah 14 level-up dan
-14 champion spell.
+Vector adalah mode terkuat secara agregat. Graph hanya kompetitif saat query
+cocok dengan filter exact: kategori `attribute` 1,000 di vector dan graph,
+tetapi `mention` vector 0,728 berbanding graph 0,000, `variant` 0,771 berbanding
+0,663, dan `semantic` 0,148 berbanding 0,000 pada query tambahan v0.3. Hybrid
+dan weighted tidak otomatis lebih baik dari vector; RRF setara justru turun ke
+0,617, sedangkan bobot graph 0,5 memulihkan sebagian ke 0,706.
 
 Hasil v0.3 (140 query, 124 bisa dijawab, top-10, silver labels):
 
@@ -243,11 +245,12 @@ vector          nDCG 0.687
 graph           nDCG 0.463
 hybrid          nDCG 0.560
 hybrid_weighted nDCG 0.681
-intent_aware    nDCG 0.837
+semantic_first  nDCG 0.622
 ```
 
-Pada subset v0.2, intent_aware tetap 0.886. Pada 40 query tambahan, 0.735.
-Keluarga `semantic` turun ke 0.118 berbanding vector 0.148. Sebagian parafrase
+Pada subset v0.2 vector 0,718 dan hybrid_weighted 0,706. Pada 40 query
+tambahan vector 0,621 dan hybrid_weighted 0,628, jadi selisihnya kecil dan
+berbalik arah. Keluarga `semantic` turun ke 0.118 berbanding vector 0.148. Sebagian parafrase
 masih memuat petunjuk leksikal, dan 12 query semantic hanya membentuk lima
 cluster, jadi ini bukan uji generalisasi semantik yang independen. Detail:
 `benchmarks/README.md`.

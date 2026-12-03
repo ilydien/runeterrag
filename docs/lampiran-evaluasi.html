@@ -160,7 +160,7 @@
   <a href="#q-konteks" class="sub">1.5 Konteks untuk generator</a>
   <a href="#konfigurasi">2. Konfigurasi</a>
   <a href="#k-dua" class="sub">2.1 Dua sumber pengetahuan</a>
-  <a href="#k-retrieval" class="sub">2.2 Tujuh strategi retrieval</a>
+  <a href="#k-retrieval" class="sub">2.2 Enam strategi retrieval</a>
   <a href="#k-generation" class="sub">2.3 Konfigurasi G0 sampai G4</a>
   <a href="#k-peta" class="sub">2.4 Peta kode eksperimen</a>
   <a href="#metrik">3. Metrik</a>
@@ -174,7 +174,7 @@
   <a href="#h-kategori" class="sub">4.3 Per kategori</a>
   <a href="#h-plafon" class="sub">4.4 Plafon Recall</a>
   <a href="#h-split" class="sub">4.5 Development vs evaluation</a>
-  <a href="#h-latency" class="sub">4.6 Latency per intent</a>
+  <a href="#h-latency" class="sub">4.6 Latency per mode</a>
   <a href="#h-generation" class="sub">4.7 Generation</a>
   <a href="#h-genkategori" class="sub">4.8 Label precision per kategori</a>
   <a href="#h-paired" class="sub">4.9 Uji berpasangan</a>
@@ -281,7 +281,7 @@
   <p>Ukuran label sangat bervariasi, dan itu memengaruhi cara membaca Recall nanti. Query structured bisa punya 52 kartu relevan, query associated hanya satu. Rata-rata 15,3 label per query, tetapi sebarannya lebar. Bagian 3.1 menjelaskan akibatnya terhadap plafon Recall.</p>
 
   <h3 id="q-split">1.4 Pembagian development dan evaluation</h3>
-  <p>Query dibagi deterministik memakai hash dari <code>query_id</code>, dengan 35 persen masuk evaluation. Aturan routing dan pemilihan bobot nanti disusun hanya dengan melihat development, lalu diukur sekali pada evaluation.</p>
+  <p>Query dibagi deterministik memakai hash dari <code>query_id</code>, dengan 35 persen masuk evaluation. Pembagian ini memisahkan pertanyaan, bukan entitas, dan dipakai untuk memeriksa apakah peringkat mode bertahan pada pertanyaan baru.</p>
 
   <div class="tablewrap"><table>
     <thead><tr><th>Split</th><th class="num">Query</th><th class="num">Bisa dijawab</th><th class="num">Judgment</th><th class="num">Kartu unik</th></tr></thead>
@@ -301,7 +301,7 @@
 
 <section id="konfigurasi">
   <h2 class="sec"><span class="num">2</span>Konfigurasi</h2>
-  <p class="lede">Sistem punya dua sumber pengetahuan yang menyimpan hal berbeda, tujuh cara memakainya untuk retrieval, dan empat konfigurasi generator ditambah satu pembanding tanpa model bahasa. Masing-masing dijelaskan lebih dulu, karena nama seperti hybrid dan semantic-first sering dipakai bergantian padahal mekanismenya berbeda.</p>
+  <p class="lede">Sistem punya dua sumber pengetahuan yang menyimpan hal berbeda, enam cara memakainya untuk retrieval, dan empat konfigurasi generator ditambah satu pembanding tanpa model bahasa. Masing-masing dijelaskan lebih dulu, karena nama seperti hybrid dan semantic-first sering dipakai bergantian padahal mekanismenya berbeda.</p>
 
   <h3 id="k-dua">2.1 Dua sumber pengetahuan</h3>
   <p>Qdrant menyimpan vektor hasil embedding teks kartu. Setiap kartu diubah menjadi 1024 angka oleh <code>multilingual-e5-large</code>, dan pencarian dilakukan dengan membandingkan kemiripan kosinus antara vektor query dan vektor kartu. Representasi ini menangkap kemiripan makna, termasuk ketika query berbahasa Indonesia dan teks kartu berbahasa Inggris.</p>
@@ -319,7 +319,7 @@
 
   <p>Kegagalan keduanya berbeda bentuk. Vector bisa mengembalikan kartu yang temanya mirip tetapi tidak memenuhi relasi yang diminta. Graph bisa mengembalikan kartu yang tepat secara struktural tetapi tidak relevan secara makna, misalnya ketika query meminta efek yang tidak pernah dicatat sebagai edge. Karena itu keduanya tidak saling menggantikan, dan pertanyaan penelitiannya adalah kapan masing-masing dipakai.</p>
 
-  <h3 id="k-retrieval">2.2 Tujuh strategi retrieval</h3>
+  <h3 id="k-retrieval">2.2 Enam strategi retrieval</h3>
 
   <h4>R1 - vector</h4>
   <p>Query diubah menjadi vektor, lalu dibandingkan dengan seluruh vektor kartu. Sepuluh skor tertinggi diambil sebagai hasil. Tidak ada filter dan tidak ada relasi. Mode ini adalah baseline semantik, dan sekaligus pembuktian bahwa pencarian makna saja sudah cukup kuat untuk banyak kategori.</p>
@@ -341,24 +341,7 @@
   <h4>R6 - semantic-first</h4>
   <p>Vector mencari kandidat lebih dulu, lalu kandidat itu dipakai sebagai titik awal traversal graph. Graph tidak lagi menjadi retriever paralel, melainkan tahap lanjutan. Perbedaannya penting: pada hybrid, graph bisa menemukan kartu yang tidak ditemukan vector. Pada semantic_first, graph hanya bisa memperluas apa yang sudah ditemukan vector. Kalau vector melewatkan entitas awal, graph tidak punya tempat berpijak.</p>
 
-  <h4>R7 - intent-aware</h4>
-  <p>Query diklasifikasi lebih dulu, lalu satu jalur dipilih. Ini bukan penggabungan yang lebih pintar, melainkan keputusan sebelum retrieval dilakukan. Klasifikasinya deterministik dan tidak memakai LLM: pola teks, resolusi nama kartu, dan deteksi relasi dari graph.</p>
-
-  <div class="tablewrap"><table>
-    <thead><tr><th>Intent</th><th>Contoh</th><th>Jalur</th></tr></thead>
-    <tbody>
-      <tr><td>structured</td><td>unit Ionia cost maksimal 2</td><td>graph attributes</td></tr>
-      <tr><td>keyword</td><td>kartu dengan keyword Elusive</td><td>graph attributes</td></tr>
-      <tr><td>references</td><td>kartu yang menyebut Living Shadow</td><td>graph mentions_of</td></tr>
-      <tr><td>level_up</td><td>level 2 dari Yasuo</td><td>graph LEVELS_INTO</td></tr>
-      <tr><td>champion_spell</td><td>spell champion dari Yasuo</td><td>graph CHAMPION_SPELL</td></tr>
-      <tr><td>semantic</td><td>kartu yang membekukan musuh</td><td>vector</td></tr>
-      <tr><td>mixed</td><td>unit Freljord yang membekukan musuh</td><td>vector berfilter, lalu graph expansion</td></tr>
-      <tr><td>out_of_scope</td><td>counter deck Lurk</td><td>tidak menjawab</td></tr>
-    </tbody>
-  </table></div>
-
-  <p>Ada satu kelemahan bawaan pada desain ini. Karena router memilih retriever terbaik menurut aturan yang disusun manusia, sistem secara konstruksi tidak bisa lebih buruk daripada retriever yang dipilihnya. Itu bukan bukti bahwa routing lebih baik, melainkan konsekuensi dari cara ia dibangun. Yang bisa diuji adalah apakah aturannya tepat, dan apakah hasilnya bertahan pada split evaluation yang tidak dipakai menyusun aturan.</p>
+  <p>Keenam mode ini statis: tidak ada router yang memilih mode otomatis. Pada demo, mode dipilih eksplisit oleh pengguna. Pada benchmark, setiap mode dijalankan pada himpunan query yang sama, sehingga perbandingannya tidak bergantung pada klasifikasi query.</p>
 
   <h3 id="k-generation">2.3 Konfigurasi generation</h3>
   <p>Generation diuji dengan dua faktor: ada tidaknya adapter hasil fine-tuning, dan ada tidaknya penanda varian pada konteks. Kuantisasi tidak dijadikan faktor, karena hanya satu kombinasi yang memenuhi dua syarat sekaligus, yaitu muat di VRAM 6 GB dan mendukung pelatihan.</p>
@@ -397,7 +380,6 @@
       <tr><td><strong>R4</strong></td><td>hybrid + expansion</td><td>R3 lalu diperluas satu hop</td></tr>
       <tr><td><strong>R5</strong></td><td>hybrid berbobot</td><td>R3 dengan bobot graph 0,5</td></tr>
       <tr><td><strong>R6</strong></td><td>semantic-first</td><td>R1 menjadi seed, graph hanya memperluas</td></tr>
-      <tr><td><strong>R7</strong></td><td>intent-aware</td><td>satu jalur dipilih sebelum retrieval berjalan</td></tr>
     </tbody>
   </table></div>
 
@@ -409,7 +391,6 @@
       <tr><td><strong>A2</strong></td><td>Apakah expansion menambah bukti tanpa mengubah ranking?</td><td>R3 berbanding R4</td><td>kandidat awal</td></tr>
       <tr><td><strong>A3</strong></td><td>Apakah metode fusion memengaruhi kualitas?</td><td>R3 berbanding R5</td><td>dua retriever</td></tr>
       <tr><td><strong>A4</strong></td><td>Di mana graph sebaiknya diletakkan?</td><td>R4 berbanding R6</td><td>budget kandidat</td></tr>
-      <tr><td><strong>A5</strong></td><td>Apakah routing mengalahkan selalu menjalankan keduanya?</td><td>R7 berbanding semua mode</td><td>korpus, k=10</td></tr>
     </tbody>
   </table></div>
 
@@ -438,8 +419,6 @@
       <tr><td>R4</td><td>hybrid_expand</td><td>hybrid + expansion</td><td>mode <code>hybrid_expand</code></td></tr>
       <tr><td>R5</td><td>hybrid_weighted</td><td>hybrid berbobot</td><td>mode <code>hybrid_weighted</code></td></tr>
       <tr><td>R6</td><td>semantic_first</td><td>semantic-first</td><td>mode <code>semantic_first</code></td></tr>
-      <tr><td>R7</td><td>intent_aware</td><td>intent-aware</td><td>mode <code>intent_aware</code></td></tr>
-      <tr><td>A5</td><td>A1b</td><td>routing</td><td>sama dengan R7</td></tr>
       <tr><td>G0</td><td>B1</td><td>template</td><td>tidak ada berkas jawaban, dihitung langsung oleh API</td></tr>
       <tr><td>G1</td><td>B2c</td><td>base, konteks polos</td><td><code>baselines/generation/b2c</code></td></tr>
       <tr><td>G2</td><td>B3</td><td>LoRA, konteks polos</td><td><code>baselines/generation/b3</code></td></tr>
@@ -553,13 +532,12 @@
       <tr><td>R4 - hybrid + expansion</td><td class="num">0.465</td><td class="num">0.579</td><td class="num">0.709</td><td class="num">0.710</td><td class="num">97 ms</td></tr>
       <tr><td>R5 - hybrid berbobot</td><td class="num">0.507</td><td class="num">0.671</td><td class="num">0.817</td><td class="num">0.816</td><td class="num">87 ms</td></tr>
       <tr><td>R6 - semantic-first</td><td class="num">0.456</td><td class="num">0.560</td><td class="num">0.814</td><td class="num">0.721</td><td class="num">84 ms</td></tr>
-      <tr><td><strong>intent_aware</strong></td><td class="num best">0.523</td><td class="num best">0.690</td><td class="num best">0.943</td><td class="num best">0.893</td><td class="num best">9 ms</td></tr>
     </tbody>
   </table></div>
 
   <p>Vector mencapai nDCG 0,821. Graph hanya 0,600 karena banyak query di himpunan ini tidak bisa diterjemahkan menjadi kondisi struktural, terutama yang meminta efek seperti membekukan musuh. Hybrid turun ke 0,710, dan penurunannya bukan kebetulan: RRF memberi porsi kepada kandidat graph yang tidak relevan, sehingga kartu vector yang seharusnya berada di atas bergeser ke bawah. Ketika bobot graph diturunkan menjadi 0,5, hasilnya kembali ke 0,816, hampir menyamai vector.</p>
   <p>Semantic_first juga tidak memperbaiki keadaan. MRR-nya 0,814, dekat dengan vector, tetapi nDCG hanya 0,721. Kandidat awal yang baik bisa berakhir dengan urutan yang lebih buruk setelah traversal graph menambahkan kartu terkait yang tidak diminta.</p>
-  <p>Intent-aware menaikkan nDCG ke 0,893 dan MRR ke 0,943. Kenaikan terbesar datang dari query yang sebelumnya dilayani vector dengan hasil sedang, lalu diarahkan ke graph ketika query itu sebenarnya varian.</p>
+  <p>Tidak ada mode statis yang melampaui vector pada core. Hybrid berbobot 0,816 hampir menyamainya, tetapi tetap di bawah; semantic-first 0,721 dan hybrid 0,710 lebih jauh. Jadi pada himpunan ini, menambahkan graph tidak memperbaiki peringkat vector.</p>
 
   <h3 id="h-extended">4.2 Retrieval pada benchmark extended</h3>
   <p>Extended menambah 47 query, termasuk 20 varian, sehingga komposisi kategori berubah. Angka core dan extended tidak boleh dibandingkan seolah keduanya populasi yang sama; yang sah adalah perbandingan antar mode di dalam satu himpunan.</p>
@@ -573,62 +551,61 @@
       <tr><td>R4 - hybrid + expansion</td><td class="num">0.572</td><td class="num">0.399</td><td class="num">0.612</td><td class="num">0.617</td><td class="num">0.589</td><td class="num">0.369</td><td class="num">14.5</td><td class="num">103 ms</td></tr>
       <tr><td>R5 - hybrid berbobot</td><td class="num">0.632</td><td class="num">0.474</td><td class="num">0.706</td><td class="num">0.706</td><td class="num">0.632</td><td class="num">0.381</td><td class="num">9.9</td><td class="num">95 ms</td></tr>
       <tr><td>R6 - semantic-first</td><td class="num">0.589</td><td class="num">0.404</td><td class="num">0.704</td><td class="num">0.648</td><td class="num">0.589</td><td class="num">0.345</td><td class="num">10.0</td><td class="num">90 ms</td></tr>
-      <tr><td><strong>intent_aware</strong></td><td class="num best">0.700</td><td class="num best">0.532</td><td class="num best">0.934</td><td class="num best">0.886</td><td class="num best">0.701</td><td class="num best">0.500</td><td class="num">7.7</td><td class="num best">5 ms</td></tr>
     </tbody>
   </table></div>
 
-  <p>Pola yang sama bertahan. Vector 0,718, hybrid 0,617, weighted 0,706, dan intent-aware 0,886. Yang berubah adalah jarak antar mode: pada extended, selisih vector dan intent-aware melebar karena kategori varian dan mention memberi ruang bagi graph untuk bekerja.</p>
+  <p>Pola yang sama bertahan. Vector 0,718, hybrid 0,617, dan hybrid berbobot 0,706. Graph-only 0,494. Tidak ada mode statis yang melampaui vector, termasuk setelah kategori varian dan mention ditambahkan; pada dua kategori itu graph justru di bawah vector.</p>
   <p>Expansion tetap tidak mengubah ranking. MRR dan nDCG hybrid dan hybrid_expand identik sampai tiga desimal, sementara EvR naik dari 0,572 ke 0,589 dan konteks membesar dari 9,1 menjadi 14,5 kartu. Ini hasil yang diharapkan: ekspansi menambah bukti, bukan menyusun ulang kandidat.</p>
 
   <h3 id="h-kategori">4.3 Hasil per kategori</h3>
-  <p>Angka agregat menyembunyikan hal paling penting. Ketika dipecah per kategori, terlihat bahwa keunggulan intent-aware bukan merata, melainkan terkonsentrasi pada dua kategori yang memang membutuhkan relasi eksplisit.</p>
+  <p>Angka agregat menyembunyikan hal paling penting. Ketika dipecah per kategori, graph hanya kompetitif pada filter exact; pada kategori semantik dan relasional ia tertinggal dari vector, kecuali bila mode graph diarahkan ke fungsi yang tepat.</p>
 
   <figure class="fig">
     <div class="chart" data-kind="grouped-h">
       <script type="application/json">
-      {"aria":"nDCG@10 per kategori untuk vector, hybrid, dan intent-aware",
+      {"aria":"nDCG@10 per kategori untuk vector, graph, dan hybrid",
        "labels":["references (16)","associated relation (28)","cross-lingual (5)","mixed (10)","semantic effect (5)"],
        "series":[{"name":"R1 vector","values":[0.560,0.741,0.591,0.528,0.482]},
-                 {"name":"R3 hybrid","values":[0.515,0.700,0.173,0.173,0.267]},
-                 {"name":"R7 intent","values":[1.000,0.987,0.597,0.528,0.503]}],
+                 {"name":"R2 graph","values":[0.000,0.683,0.000,0.236,0.000]},
+                 {"name":"R3 hybrid","values":[0.515,0.700,0.173,0.173,0.267]}],
        "max":1,"tick":0.25,"labelW":175,"axisTitle":"nDCG@10","values":true}
       </script>
     </div>
-    <figcaption><b>Gambar 1.</b> nDCG@10 pada lima kategori yang membedakan strategi retrieval, diurutkan menurut intent-aware. Structured filter (14 query) dan keyword (6 query) tidak ditampilkan karena ketiga mode mencapai 1.000 di keduanya. Keunggulan intent-aware terkonsentrasi pada references dan associated relation.</figcaption>
+    <figcaption><b>Gambar 1.</b> nDCG@10 pada lima kategori yang membedakan strategi retrieval, diurutkan menurut vector. Structured filter (14 query) dan keyword (6 query) tidak ditampilkan karena ketiga mode mencapai 1.000 di keduanya. Graph hanya kompetitif pada associated relation, dan nol pada references serta kategori semantik.</figcaption>
     <div class="note">Sumber: <code>benchmarks/baselines/v0.2/results_extended.json</code>. Angka dalam kurung adalah jumlah query per kategori.</div>
   </figure>
 
   <div class="tablewrap"><table>
-    <thead><tr><th>Kategori</th><th class="num">n</th><th class="num">vector</th><th class="num">graph</th><th class="num">hybrid</th><th class="num">intent</th></tr></thead>
+    <thead><tr><th>Kategori</th><th class="num">n</th><th class="num">vector</th><th class="num">graph</th><th class="num">hybrid</th></tr></thead>
     <tbody>
-      <tr><td>structured_filter</td><td class="num">14</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">1.000</td></tr>
-      <tr><td>keyword</td><td class="num">6</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">1.000</td></tr>
-      <tr><td>references</td><td class="num">16</td><td class="num">0.560</td><td class="num">0.000</td><td class="num">0.515</td><td class="num">1.000</td></tr>
-      <tr><td>associated_relation</td><td class="num">28</td><td class="num">0.741</td><td class="num">0.683</td><td class="num">0.700</td><td class="num">0.987</td></tr>
-      <tr><td>mixed</td><td class="num">10</td><td class="num">0.528</td><td class="num">0.236</td><td class="num">0.173</td><td class="num">0.528</td></tr>
-      <tr><td>semantic_effect</td><td class="num">5</td><td class="num">0.482</td><td class="num">0.000</td><td class="num">0.267</td><td class="num">0.503</td></tr>
-      <tr><td>cross_lingual</td><td class="num">5</td><td class="num">0.591</td><td class="num">0.000</td><td class="num">0.173</td><td class="num">0.597</td></tr>
+      <tr><td>structured_filter</td><td class="num">14</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">1.000</td></tr>
+      <tr><td>keyword</td><td class="num">6</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">1.000</td></tr>
+      <tr><td>references</td><td class="num">16</td><td class="num">0.560</td><td class="num">0.000</td><td class="num">0.515</td></tr>
+      <tr><td>associated_relation</td><td class="num">28</td><td class="num">0.741</td><td class="num">0.683</td><td class="num">0.700</td></tr>
+      <tr><td>mixed</td><td class="num">10</td><td class="num">0.528</td><td class="num">0.236</td><td class="num">0.173</td></tr>
+      <tr><td>semantic_effect</td><td class="num">5</td><td class="num">0.482</td><td class="num">0.000</td><td class="num">0.267</td></tr>
+      <tr><td>cross_lingual</td><td class="num">5</td><td class="num">0.591</td><td class="num">0.000</td><td class="num">0.173</td></tr>
     </tbody>
   </table></div>
 
   <p><strong>Structured filter dan keyword</strong> adalah kasus yang paling mudah. Query seperti <em>unit Ionia dengan cost maksimal 2</em> bisa diterjemahkan menjadi tiga kondisi field, dan setiap metode mencapai 1,000. Tidak ada yang bisa diperbaiki di sini, dan tidak ada yang bisa diklaim dari sini.</p>
-  <p><strong>References</strong> memperlihatkan kegagalan yang paling instruktif. Graph-only mendapat 0,000, bukan karena relasinya tidak ada, tetapi karena mode graph generik tidak pernah diarahkan ke <code>mentions_of()</code>. Setelah router mengenali query ini dan memanggil fungsi yang tepat, hasilnya 1,000. Memiliki relasi di database tidak sama dengan memakainya, dan selisih antara keduanya adalah pekerjaan routing.</p>
-  <p><strong>Associated relation</strong> naik dari 0,741 pada vector menjadi 0,987. Vector sebenarnya sudah cukup baik karena nama champion muncul di teks, tetapi ia tidak bisa membedakan level 2 dari spell champion. Graph bisa, asalkan role pada edge dipertahankan dan kode kartu yang dipilih benar.</p>
-  <p><strong>Mixed</strong> tidak bergerak. Vector 0,528, intent 0,528. Query seperti <em>spell Bilgewater yang menarik 2 kartu</em> menuntut dua kemampuan sekaligus: filter atribut dan pemahaman efek. Router memilih jalur vector berfilter, yang berhasil menghindari degradasi, tetapi tidak menambah apa pun di atas vector biasa. Ini kelemahan yang masih terbuka.</p>
-  <p><strong>Semantic effect dan cross-lingual</strong> adalah wilayah vector. Graph mendapat 0,000 karena efek seperti membekukan musuh tidak tersimpan sebagai edge. Kenaikan intent-aware di sini kecil, 0,482 ke 0,503 dan 0,591 ke 0,597, dan sebagian berasal dari perbaikan kecil pada pembersihan filter, bukan dari graph.</p>
+  <p><strong>References</strong> memperlihatkan kegagalan yang paling instruktif. Graph-only mendapat 0,000, bukan karena relasinya tidak ada, tetapi karena mode graph generik tidak diarahkan ke <code>mentions_of()</code>. Vector menemukan sebagian lewat teks, 0,560. Memiliki relasi di database tidak sama dengan memakainya; tanpa pengarahan eksplisit, graph tidak otomatis unggul.</p>
+  <p><strong>Associated relation</strong> vector 0,741, graph 0,683, hybrid 0,700. Graph tidak lebih baik meski relasinya ada, karena role pada edge dan pemilihan kode kartu tetap menentukan hasil. Vector sudah cukup baik sebab nama champion muncul di teks.</p>
+  <p><strong>Mixed</strong> vector 0,528, graph 0,236, hybrid 0,173. Query seperti <em>spell Bilgewater yang menarik 2 kartu</em> menuntut dua kemampuan sekaligus: filter atribut dan pemahaman efek. Tidak ada mode statis yang memenuhi keduanya; vector paling tidak merosot, tetapi belum menyelesaikan masalah.</p>
+  <p><strong>Semantic effect dan cross-lingual</strong> adalah wilayah vector. Graph mendapat 0,000 karena efek seperti membekukan musuh tidak tersimpan sebagai edge. Hybrid juga turun ke 0,267 dan 0,173 karena kandidat graph yang tidak relevan ikut masuk peringkat.</p>
 
   <details>
-    <summary>Tabel lengkap tujuh mode</summary>
+    <summary>Tabel lengkap enam mode</summary>
     <div class="tablewrap"><table>
-      <thead><tr><th>Kategori</th><th class="num">vector</th><th class="num">graph</th><th class="num">hybrid</th><th class="num">h_expand</th><th class="num">weighted</th><th class="num">sem_first</th><th class="num">intent</th></tr></thead>
+      <thead><tr><th>Kategori</th><th class="num">vector</th><th class="num">graph</th><th class="num">hybrid</th><th class="num">h_expand</th><th class="num">weighted</th><th class="num">sem_first</th></tr></thead>
       <tbody>
-        <tr><td>structured_filter</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">0.849</td><td class="num">1.000</td></tr>
-        <tr><td>keyword</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">0.744</td><td class="num">1.000</td></tr>
-        <tr><td>references</td><td class="num">0.560</td><td class="num">0.000</td><td class="num">0.515</td><td class="num">0.515</td><td class="num">0.560</td><td class="num">0.517</td><td class="num">1.000</td></tr>
-        <tr><td>associated_relation</td><td class="num">0.741</td><td class="num">0.683</td><td class="num">0.700</td><td class="num">0.700</td><td class="num">0.718</td><td class="num">0.730</td><td class="num">0.987</td></tr>
-        <tr><td>mixed</td><td class="num">0.528</td><td class="num">0.236</td><td class="num">0.173</td><td class="num">0.173</td><td class="num">0.490</td><td class="num">0.434</td><td class="num">0.528</td></tr>
-        <tr><td>semantic_effect</td><td class="num">0.482</td><td class="num">0.000</td><td class="num">0.267</td><td class="num">0.267</td><td class="num">0.482</td><td class="num">0.465</td><td class="num">0.503</td></tr>
-        <tr><td>cross_lingual</td><td class="num">0.591</td><td class="num">0.000</td><td class="num">0.173</td><td class="num">0.173</td><td class="num">0.591</td><td class="num">0.541</td><td class="num">0.597</td></tr>
+        <tr><td>structured_filter</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">0.849</td></tr>
+        <tr><td>keyword</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">0.744</td></tr>
+        <tr><td>references</td><td class="num">0.560</td><td class="num">0.000</td><td class="num">0.515</td><td class="num">0.515</td><td class="num">0.560</td><td class="num">0.517</td></tr>
+        <tr><td>associated_relation</td><td class="num">0.741</td><td class="num">0.683</td><td class="num">0.700</td><td class="num">0.700</td><td class="num">0.718</td><td class="num">0.730</td></tr>
+        <tr><td>mixed</td><td class="num">0.528</td><td class="num">0.236</td><td class="num">0.173</td><td class="num">0.173</td><td class="num">0.490</td><td class="num">0.434</td></tr>
+        <tr><td>semantic_effect</td><td class="num">0.482</td><td class="num">0.000</td><td class="num">0.267</td><td class="num">0.267</td><td class="num">0.482</td><td class="num">0.465</td></tr>
+        <tr><td>cross_lingual</td><td class="num">0.591</td><td class="num">0.000</td><td class="num">0.173</td><td class="num">0.173</td><td class="num">0.591</td><td class="num">0.541</td></tr>
       </tbody>
     </table></div>
   </details>
@@ -668,34 +645,38 @@
   <p>Celah sebenarnya ada di tiga kategori sisanya. Mixed hanya mencapai 52 persen dari yang mungkin, cross-lingual 54 persen, dan semantic 46 persen. Di sinilah perbaikan retrieval masih punya ruang, dan di sinilah penambahan kandidat atau perubahan cara memotong konteks akan berdampak.</p>
 
   <h3 id="h-split">4.5 Development dan evaluation</h3>
-  <p>Aturan routing disusun sambil melihat development. Karena itu angka evaluation adalah satu-satunya yang boleh dipakai untuk klaim generalisasi.</p>
+  <p>Split dipakai untuk memeriksa apakah peringkat mode bertahan pada pertanyaan baru, bukan untuk menyusun aturan. Tabel di bawah membandingkan vector, hybrid berbobot, dan graph.</p>
 
   <div class="tablewrap"><table>
-    <thead><tr><th>Split</th><th class="num">Query</th><th class="num">R@10</th><th class="num">P@10</th><th class="num">MRR</th><th class="num">nDCG@10</th></tr></thead>
+    <thead><tr><th>Mode</th><th>Split</th><th class="num">Query</th><th class="num">R@10</th><th class="num">MRR</th><th class="num">nDCG@10</th></tr></thead>
     <tbody>
-      <tr><td>development</td><td class="num">57</td><td class="num">0.759</td><td class="num">0.493</td><td class="num">0.974</td><td class="num">0.923</td></tr>
-      <tr><td>evaluation</td><td class="num">27</td><td class="num">0.575</td><td class="num">0.615</td><td class="num">0.849</td><td class="num">0.807</td></tr>
+      <tr><td>vector</td><td>development</td><td class="num">57</td><td class="num">0.690</td><td class="num">0.744</td><td class="num">0.746</td></tr>
+      <tr><td>vector</td><td>evaluation</td><td class="num">27</td><td class="num">0.514</td><td class="num">0.661</td><td class="num">0.660</td></tr>
+      <tr><td>hybrid berbobot</td><td>development</td><td class="num">57</td><td class="num">0.687</td><td class="num">0.726</td><td class="num">0.727</td></tr>
+      <tr><td>hybrid berbobot</td><td>evaluation</td><td class="num">27</td><td class="num">0.514</td><td class="num">0.665</td><td class="num">0.662</td></tr>
+      <tr><td>graph</td><td>development</td><td class="num">57</td><td class="num">0.548</td><td class="num">0.479</td><td class="num">0.516</td></tr>
+      <tr><td>graph</td><td>evaluation</td><td class="num">27</td><td class="num">0.316</td><td class="num">0.446</td><td class="num">0.447</td></tr>
     </tbody>
   </table></div>
 
-  <p>Selisih nDCG 0,116 menunjukkan bahwa sebagian aturan routing memang menyesuaikan diri dengan development. Penurunannya tidak dramatis, tetapi cukup untuk mengubah kalimat yang boleh ditulis: 0,886 adalah angka pada seluruh extended, sedangkan 0,807 adalah angka pada query yang tidak dipakai menyusun aturan. Dengan 27 query, interval kepercayaan di sekitar angka kedua masih lebar.</p>
+  <p>Vector dan hybrid berbobot turun sekitar 0,06 sampai 0,09 nDCG dari development ke evaluation, dan urutannya tetap: vector sedikit di atas hybrid berbobot di kedua split, sedangkan graph paling rendah. Dengan 27 query evaluation, selisih kecil tidak boleh dibaca sebagai perbedaan populasi.</p>
 
-  <h3 id="h-latency">4.6 Latency per intent</h3>
-  <p>Latency agregat intent-aware, 5 ms, bukan kecepatan seluruh sistem. Angka itu adalah median dari campuran dua jalur yang sangat berbeda.</p>
+  <h3 id="h-latency">4.6 Latency per mode</h3>
+  <p>Latency di bawah adalah median retrieval per mode pada 84 query, tanpa generation.</p>
 
   <div class="tablewrap"><table>
-    <thead><tr><th>Intent</th><th class="num">n</th><th class="num">p50</th><th>Jalur</th></tr></thead>
+    <thead><tr><th>Mode</th><th class="num">n</th><th class="num">p50</th></tr></thead>
     <tbody>
-      <tr><td>champion_spell</td><td class="num">14</td><td class="num">1.8 ms</td><td>graph</td></tr>
-      <tr><td>level_up</td><td class="num">14</td><td class="num">1.9 ms</td><td>graph</td></tr>
-      <tr><td>references</td><td class="num">16</td><td class="num">3.5 ms</td><td>graph</td></tr>
-      <tr><td>structured dan keyword</td><td class="num">20</td><td class="num">10.2 ms</td><td>graph</td></tr>
-      <tr><td>semantic</td><td class="num">8</td><td class="num">77.1 ms</td><td>vector</td></tr>
-      <tr><td>mixed</td><td class="num">12</td><td class="num">88.9 ms</td><td>vector berfilter</td></tr>
+      <tr><td>graph</td><td class="num">84</td><td class="num">11.1 ms</td></tr>
+      <tr><td>vector</td><td class="num">84</td><td class="num">80.2 ms</td></tr>
+      <tr><td>semantic-first</td><td class="num">84</td><td class="num">90.3 ms</td></tr>
+      <tr><td>hybrid berbobot</td><td class="num">84</td><td class="num">95.1 ms</td></tr>
+      <tr><td>hybrid</td><td class="num">84</td><td class="num">96.3 ms</td></tr>
+      <tr><td>hybrid + expansion</td><td class="num">84</td><td class="num">102.9 ms</td></tr>
     </tbody>
   </table></div>
 
-  <p>Enam puluh empat dari delapan puluh empat query melewati graph, dua puluh melewati vector. Karena mayoritas ada di jalur cepat, median keseluruhan jatuh di 5 ms. Kalimat yang benar adalah jalur graph selesai dalam 2 sampai 10 ms dan jalur vector dalam 77 sampai 89 ms, bukan bahwa sistem menjadi lima belas kali lebih cepat.</p>
+  <p>Graph selesai sekitar 11 ms; mode berbasis vector 80 sampai 103 ms karena embedding dan penggabungan kandidat. Ini latency retrieval, bukan latency sistem, dan tidak boleh dipakai untuk klaim efisiensi pipeline penuh.</p>
 
   <h3 id="h-generation">4.7 Generation</h3>
   <p>Keempat konfigurasi memakai 94 query ID yang sama. G1/G2 menerima konteks polos; G3/G4 menerima konteks berpenanda. Daftar <code>context_codes</code>, model, runtime, kuantisasi, prompt, dan decoding identik. Jadi perbedaan G3-G1 dan G4-G2 hanya penanda, sedangkan G2-G1 dan G4-G3 hanya adapter.</p>
@@ -952,20 +933,19 @@ menjawab:
       <tr><td>hybrid</td><td class="num">0,560</td><td class="num">0,617</td></tr>
       <tr><td>hybrid_weighted</td><td class="num">0,681</td><td class="num">0,706</td></tr>
       <tr><td>semantic_first</td><td class="num">0,622</td><td class="num">0,648</td></tr>
-      <tr><td><strong>intent_aware</strong></td><td class="num best">0,837</td><td class="num best">0,886</td></tr>
     </tbody>
   </table></div>
   <div class="note">Sumber: <code>benchmarks/baselines/v0.3/results.json</code>. 140 query, 124 bisa dijawab. Angka subset v0.2 dihitung dari query yang sama di dalam v0.3.</div>
 
-  <p>Pada 40 query tambahan, intent_aware 0,735 dan vector 0,621. Jarak antar mode menyempit dari 0,168 pada subset v0.2 menjadi 0,114 pada query tambahan. Keunggulan routing tidak hilang, tetapi sebagian besar keunggulan itu memang berasal dari query yang bisa dijawab graph secara langsung. Pada evaluation tanpa kategori <code>references</code> dan <code>associated_relation</code>, 17 query tersisa memberi 0,693 berbanding 0,687.</p>
+  <p>Pada 40 query tambahan, vector 0,621 dan hybrid berbobot 0,628, jadi selisihnya kecil dan berbalik arah relatif terhadap subset v0.2. Graph turun ke 0,399. Tidak ada mode statis yang memberi keunggulan agregat yang konsisten.</p>
 
   <div class="tablewrap"><table>
-    <thead><tr><th>Keluarga tambahan</th><th class="num">Query</th><th class="num">Vector</th><th class="num">Intent-aware</th><th>Pembacaan</th></tr></thead>
+    <thead><tr><th>Keluarga tambahan</th><th class="num">Query</th><th class="num">Vector</th><th class="num">Graph</th><th>Pembacaan</th></tr></thead>
     <tbody>
       <tr><td>attribute</td><td class="num">8</td><td class="num">1,000</td><td class="num">1,000</td><td>label dan filter memakai aturan yang sama</td></tr>
-      <tr><td>mention</td><td class="num">8</td><td class="num">0,728</td><td class="num best">1,000</td><td>graph menambah nilai</td></tr>
-      <tr><td>variant</td><td class="num">12</td><td class="num">0,771</td><td class="num best">1,000</td><td>graph menambah nilai</td></tr>
-      <tr><td>semantic</td><td class="num">12</td><td class="num">0,148</td><td class="num">0,118</td><td>sebagian parafrase masih leksikal</td></tr>
+      <tr><td>mention</td><td class="num">8</td><td class="num best">0,728</td><td class="num">0,000</td><td>graph generik tidak memakai edge mentions_of</td></tr>
+      <tr><td>variant</td><td class="num">12</td><td class="num best">0,771</td><td class="num">0,663</td><td>graph sedikit di bawah vector</td></tr>
+      <tr><td>semantic</td><td class="num">12</td><td class="num best">0,148</td><td class="num">0,000</td><td>efek tidak tersimpan sebagai edge</td></tr>
     </tbody>
   </table></div>
 
@@ -975,7 +955,7 @@ menjawab:
 
   <div class="callout warn">
     <div class="ttl">Jangan menghitung parafrase sebagai sampel independen</div>
-    <p>Dua belas query semantic berada dalam lima cluster, dan tiga query frostbite berbagi label yang sama. Rata-rata per query pada query tambahan adalah 0,735, sedangkan rata-rata per cluster 0,864. Keduanya bukan estimasi populasi. Laporkan per keluarga, dan hitung interval dengan bootstrap per cluster, bukan per query.</p>
+    <p>Dua belas query semantic berada dalam lima cluster, dan tiga query frostbite berbagi label yang sama. Untuk vector, rata-rata per query 0,148 dan rata-rata per cluster 0,136. Keduanya rendah dan bukan estimasi populasi. Laporkan per keluarga, dan hitung interval dengan bootstrap per cluster, bukan per query.</p>
   </div>
 </section>
 
@@ -1015,7 +995,7 @@ menjawab:
     <li><strong>Sirkularitas pada kategori teks.</strong> 452 label semantic dan cross-lingual berasal dari kata kunci pada teks yang sama yang dibaca embedding. Keunggulan vector di kategori itu sebagian karena konstruksi label.</li>
     <li><strong>Relevansi biner.</strong> nDCG hanya membedakan posisi, bukan tingkat relevansi.</li>
     <li><strong>Overlap entitas 40 persen.</strong> Split memisahkan query, bukan kartu. Generalisasi hanya untuk pertanyaan baru.</li>
-    <li><strong>Evaluation 27 query.</strong> Interval kepercayaan lebar, dan aturan routing disusun dengan melihat development.</li>
+    <li><strong>Evaluation 27 query.</strong> Interval kepercayaan lebar, dan split memisahkan pertanyaan, bukan entitas.</li>
     <li><strong>Satu penilai pada audit.</strong> Tidak buta dan tidak diuji konsistensinya.</li>
     <li><strong>Tanpa gold answer teks.</strong> Evaluasi generation berbasis sitasi dan klaim, bukan kecocokan kalimat.</li>
     <li><strong>Latency tidak sebanding antar model</strong> ketika panjang jawaban berbeda. G1 cepat karena sering menolak.</li>
@@ -1033,7 +1013,7 @@ menjawab:
 
   <div class="callout good">
     <div class="ttl">Klaim yang didukung data</div>
-    <p>Routing per intent mengungguli strategi statis pada benchmark ini, terutama untuk pertanyaan varian. Struktur graph berguna di tahap retrieval dan sebagai penanda konteks pada tahap generation. Fine-tuning meningkatkan ketepatan pemilihan entitas, tetapi belum menghilangkan kesalahan penerapan batasan semantik.</p>
+    <p>Vector adalah mode terkuat secara agregat pada benchmark ini. Graph hanya kompetitif saat query cocok dengan filter exact, dan nol pada retrieval semantik. Struktur graph lebih berguna sebagai penanda konteks pada tahap generation daripada sebagai retriever mandiri. Fine-tuning terutama meningkatkan coverage sitasi, belum menghilangkan kesalahan penerapan batasan semantik.</p>
   </div>
 
   <div class="callout bad">

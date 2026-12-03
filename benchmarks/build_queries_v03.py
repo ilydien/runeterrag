@@ -2,7 +2,7 @@
 
 Query v0.2 tidak diubah. Tambahan 46 query diberi ``subset`` dan ``cluster_id``
 supaya parafrase tidak dihitung sebagai sampel independen. Semua query baru
-masuk split evaluation karena routing tidak disetel pada query ini.
+masuk split evaluation karena tidak ada aturan yang disetel pada query ini.
 """
 
 from __future__ import annotations
