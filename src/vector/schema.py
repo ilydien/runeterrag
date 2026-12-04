@@ -24,6 +24,7 @@ DISTANCE = models.Distance.COSINE
 
 # Payload yang perlu index agar filter tidak melakukan full scan.
 PAYLOAD_INDEXES: dict[str, models.PayloadSchemaType] = {
+    "kind": models.PayloadSchemaType.KEYWORD,
     "type": models.PayloadSchemaType.KEYWORD,
     "supertype": models.PayloadSchemaType.KEYWORD,
     "set": models.PayloadSchemaType.KEYWORD,
@@ -48,6 +49,11 @@ def point_id(card_code: str) -> str:
     return str(uuid.uuid5(POINT_NAMESPACE, card_code))
 
 
+def keyword_point_id(name: str) -> str:
+    """UUID deterministik untuk satu keyword."""
+    return str(uuid.uuid5(POINT_NAMESPACE, f"keyword:{name}"))
+
+
 def build_payload(
     card: Mapping[str, Any],
     embedding_text: str | None = None,
@@ -60,6 +66,7 @@ def build_payload(
 
     payload: dict[str, Any] = {
         "card_code": code,
+        "kind": "card",
         "name": card.get("name") or "",
         "type": card.get("type") or "",
         "regions": list(card.get("regions") or []),
@@ -91,6 +98,24 @@ def build_payload(
             payload[key] = value
 
     return payload
+
+
+def build_keyword_payload(
+    name: str,
+    description: str,
+    *,
+    embedding_model: str | None = None,
+) -> dict[str, Any]:
+    """Payload Qdrant untuk satu keyword (definisi, bukan kartu)."""
+    text = f"Keyword: {name}\nDescription: {description}".strip()
+    return {
+        "kind": "keyword",
+        "name": name,
+        "description": description,
+        "embedding_model": embedding_model or config.EMBEDDING_MODEL,
+        "embedding_template_version": EMBEDDING_TEMPLATE_VERSION,
+        "text_hash": embedding_text_hash(text),
+    }
 
 
 def ensure_collection(

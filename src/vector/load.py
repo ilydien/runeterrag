@@ -93,6 +93,40 @@ def build_records(
     return records
 
 
+def load_keywords() -> list[dict[str, Any]]:
+    ensure_processed()
+    rows = read_jsonl(config.PROCESSED_DIR / "dims.jsonl")
+    return [row for row in rows if row.get("label") == "Keyword"]
+
+
+def build_keyword_records(
+    keywords: Iterable[Mapping[str, Any]],
+    *,
+    embedding_model: str,
+) -> list[dict[str, Any]]:
+    """Satu point per keyword; dipakai untuk pertanyaan definisi."""
+    records: list[dict[str, Any]] = []
+    for keyword in keywords:
+        name = keyword.get("name")
+        if not name:
+            continue
+        description = (keyword.get("props") or {}).get("description", "") or ""
+        text = f"Keyword: {name}\nDescription: {description}".strip()
+        records.append(
+            {
+                "id": schema.keyword_point_id(name),
+                "name": name,
+                "text": text,
+                "payload": schema.build_keyword_payload(
+                    name,
+                    description,
+                    embedding_model=embedding_model,
+                ),
+            }
+        )
+    return records
+
+
 def batched(rows: list[Any], size: int) -> Iterable[list[Any]]:
     for index in range(0, len(rows), size):
         yield rows[index : index + size]
@@ -157,6 +191,7 @@ def write_manifest(
     embedding_model: str,
     vector_size: int,
     total_points: int,
+    keyword_points: int = 0,
 ) -> Path:
     patches = sorted(
         {str(card.get("patch")) for card in cards if card.get("patch")}
@@ -170,6 +205,7 @@ def write_manifest(
         "distance": "Cosine",
         "embedding_template_version": EMBEDDING_TEMPLATE_VERSION,
         "total_points": total_points,
+        "keyword_points": keyword_points,
         "created_at": datetime.now(UTC).isoformat(),
     }
     path = config.PROCESSED_DIR / "vector_manifest.json"
@@ -198,6 +234,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "Batasi jumlah kartu (untuk smoke test). Tanpa --recreate, "
             "point lama di collection tidak dihapus."
         ),
+    )
+    parser.add_argument(
+        "--keywords-only",
+        action="store_true",
+        help="Hanya embed definisi keyword; kartu tidak disentuh.",
     )
     parser.add_argument(
         "--batch-size",
@@ -251,12 +292,22 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parse_args(argv)
 
-    cards = load_cards(args.limit)
-    records = build_records(cards, embedding_model=args.model)
+    if args.keywords_only:
+        cards: list[dict[str, Any]] = []
+        records = build_keyword_records(
+            load_keywords(), embedding_model=args.model
+        )
+    else:
+        cards = load_cards(args.limit)
+        records = build_records(cards, embedding_model=args.model)
+        records += build_keyword_records(
+            load_keywords(), embedding_model=args.model
+        )
+
     logger.info(
-        "Kartu: %d | teks kosong: %d | collection: %s",
+        "Records: %d | keyword: %d | collection: %s",
         len(records),
-        sum(1 for record in records if not record["text"].strip()),
+        sum(1 for record in records if record["payload"].get("kind") == "keyword"),
         args.collection,
     )
 
@@ -264,7 +315,7 @@ def main(argv: list[str] | None = None) -> None:
         for record in records[:3]:
             logger.info(
                 "Contoh %s:\n%s\n---",
-                record["card_code"],
+                record.get("card_code") or record.get("name"),
                 record["text"],
             )
         logger.info("Dry-run selesai; Qdrant tidak disentuh.")
@@ -316,6 +367,9 @@ def main(argv: list[str] | None = None) -> None:
         embedding_model=args.model,
         vector_size=args.vector_size,
         total_points=int(total),
+        keyword_points=sum(
+            1 for record in records if record["payload"].get("kind") == "keyword"
+        ),
     )
     elapsed = time.perf_counter() - started
     logger.info(

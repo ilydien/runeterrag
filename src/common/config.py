@@ -43,3 +43,9 @@ EMBEDDING_MODEL = os.getenv(
     "EMBEDDING_MODEL", "intfloat/multilingual-e5-large"
 )
 EMBEDDING_DIM = int(os.getenv("EMBEDDING_DIM", "1024"))
+
+LLM_API_KEY = os.getenv("LLM_API_KEY", "")
+LLM_MODEL = os.getenv("LLM_MODEL", "")
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1")
+LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "30"))
+LLM_SESSION_ID = os.getenv("LLM_SESSION_ID", "runeterrarag")

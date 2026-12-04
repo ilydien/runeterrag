@@ -17,4 +17,7 @@ COPY src ./src
 COPY docs ./docs
 COPY README.md .
 
+# Model embedding disimpan di volume agar tidak diunduh ulang tiap recreate.
+ENV HF_HOME=/app/.cache/huggingface
+
 CMD ["python", "-m", "src.vector.load"]

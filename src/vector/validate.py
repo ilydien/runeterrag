@@ -50,11 +50,11 @@ def validate(
     source_cards: list[dict[str, Any]],
 ) -> dict[str, Any]:
     payloads = scroll_payloads(client, collection_name)
-    stored_codes = [
-        str(payload.get("card_code"))
-        for payload in payloads
-        if payload.get("card_code")
+    card_payloads = [payload for payload in payloads if payload.get("card_code")]
+    keyword_payloads = [
+        payload for payload in payloads if payload.get("kind") == "keyword"
     ]
+    stored_codes = [str(payload.get("card_code")) for payload in card_payloads]
     source_codes = {
         str(card.get("cardCode")) for card in source_cards if card.get("cardCode")
     }
@@ -73,12 +73,12 @@ def validate(
         problems.append(f"Kartu hilang dari Qdrant: {len(missing)}")
     if extra:
         problems.append(f"Point tidak ada di sumber: {len(extra)}")
-    if any(not payload.get("has_embedding_text") for payload in payloads):
+    if any(not payload.get("has_embedding_text") for payload in card_payloads):
         problems.append("Ada point tanpa has_embedding_text=true")
     if any(
         "Missing Translation" in (payload.get("keywords") or [])
         or "Missing Translation" in (payload.get("keyword_refs") or [])
-        for payload in payloads
+        for payload in card_payloads
     ):
         problems.append("Masih ada Missing Translation di payload keyword")
 
@@ -86,6 +86,7 @@ def validate(
         "collection": collection_name,
         "source_cards": len(source_cards),
         "points": len(stored_codes),
+        "keyword_points": len(keyword_payloads),
         "missing": len(missing),
         "extra": len(extra),
         "problems": problems,

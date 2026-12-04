@@ -205,6 +205,54 @@ def vector_search(
     return results
 
 
+def keyword_search(
+    query: str,
+    top_k: int = 5,
+    *,
+    client: QdrantClient | None = None,
+    model: Any | None = None,
+) -> list[dict[str, Any]]:
+    """Cari definisi keyword secara semantik (bukan kartu)."""
+    if not query.strip():
+        return []
+
+    active_model = model or get_model(config.EMBEDDING_MODEL)
+    active_client = client or get_client()
+    vector = _encode_query(active_model, query)
+    query_filter = models.Filter(
+        must=[
+            models.FieldCondition(
+                key="kind", match=models.MatchValue(value="keyword")
+            )
+        ]
+    )
+    points = _query_points(
+        active_client,
+        collection_name=config.QDRANT_COLLECTION,
+        vector=vector,
+        query_filter=query_filter,
+        top_k=max(1, int(top_k)),
+    )
+
+    results: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for point in points:
+        payload = dict(point.payload or {})
+        name = payload.get("name")
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        results.append(
+            {
+                "kind": "keyword",
+                "name": name,
+                "description": payload.get("description", ""),
+                "score": float(point.score),
+            }
+        )
+    return results
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Smoke test vector search.")
     parser.add_argument("query", help="Pertanyaan atau frasa pencarian.")

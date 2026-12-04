@@ -90,10 +90,10 @@ services:
     profiles: ["ingest"]
 
   api:
-    # Bagian Kesan: integrasi graph + vector + LLM
+    # Bagian Kesan: integrasi graph + vector (butuh dependency vector)
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.vector
     container_name: runeterra-api
     command: uvicorn src.api.main:app --host 0.0.0.0 --port 8000
     environment:
@@ -104,10 +104,16 @@ services:
       QDRANT_URL: http://qdrant:6333
       QDRANT_COLLECTION: ${QDRANT_COLLECTION:-cards}
       PROCESSED_DIR: /app/processed
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
+      LLM_SESSION_ID: ${LLM_SESSION_ID:-runeterrarag}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-30}
     ports:
       - "${API_PORT:-8000}:8000"
     volumes:
       - ./data/processed:/app/processed:ro
+      - hf_cache:/app/.cache/huggingface
     depends_on:
       neo4j:
         condition: service_healthy

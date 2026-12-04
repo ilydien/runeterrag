@@ -6,11 +6,12 @@ Endpoint graph sederhana sudah aktif agar tim bisa integrasi lebih awal:
 - GET /search
 - GET /related/{card_code}
 - GET /aggregate
-- POST /query  -> 501 (hybrid, tugas Kesan)
+- POST /query  -> hybrid graph + vector (RRF), filter via LLM (opsional)
 """
 
 from __future__ import annotations
 
+import logging
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -20,7 +21,14 @@ from neo4j import GraphDatabase
 from pydantic import BaseModel, Field
 
 from src.common import config
+from src.common.llm import LLMError
 from src.graph import queries
+from src.retrieval.answer import generate_answer
+from src.retrieval.hybrid import hybrid_search
+from src.retrieval.understanding import extract_plan, load_catalog
+from src.vector.search import keyword_search
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -39,6 +47,74 @@ class QueryRequest(BaseModel):
     query: str = Field(..., min_length=1)
     top_k: int = Field(default=10, ge=1, le=50)
     filters: dict[str, Any] | None = None
+    use_llm: bool = True
+    answer: bool = True
+
+
+def _resolve_definition(query: str, plan) -> dict[str, Any] | None:
+    """Ambil definisi keyword/vocab dari catalog; fallback ke vector keyword."""
+    catalog = load_catalog()
+    entity = next(
+        (
+            item
+            for item in plan.entities
+            if item.get("kind") in {"keyword", "vocab"}
+        ),
+        None,
+    )
+    if entity:
+        series = catalog["keywords"] if entity["kind"] == "keyword" else catalog["vocab"]
+        return {
+            "kind": entity["kind"],
+            "name": entity["name"],
+            "description": series.get(entity["name"], ""),
+        }
+
+    try:
+        hits = keyword_search(query, top_k=1)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Keyword search gagal: %s", exc)
+        return None
+    if hits:
+        return {
+            "kind": "keyword",
+            "name": hits[0]["name"],
+            "description": hits[0]["description"],
+        }
+    return None
+
+
+def _maybe_answer(
+    payload: QueryRequest,
+    plan,
+    results: list[dict[str, Any]],
+    *,
+    definition: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    if not payload.answer or not (results or definition):
+        return None
+    if not (config.LLM_API_KEY and config.LLM_MODEL):
+        return None
+    try:
+        return generate_answer(
+            payload.query,
+            results,
+            definition=definition,
+            assumptions=plan.assumptions if plan else [],
+        )
+    except LLMError as exc:
+        logger.warning("Answer generation dilewati: %s", exc)
+        return None
+
+
+def _sources(
+    results: list[dict[str, Any]], used: list[str]
+) -> list[dict[str, Any]]:
+    return [
+        {"card_code": card["card_code"], "name": card.get("name")}
+        for card in results
+        if card.get("card_code") in used
+    ]
 
 
 @app.get("/health")
@@ -144,10 +220,98 @@ def aggregate_cards(
 
 @app.post("/query")
 def hybrid_query(payload: QueryRequest, request: Request):
-    raise HTTPException(
-        status_code=501,
-        detail=(
-            "Hybrid retrieval (graph + vector + LLM) belum diimplementasikan. "
-            "Ini bagian Kesan; lihat docs/kontrak-integrasi.md."
-        ),
-    )
+    filters = payload.filters
+    plan = None
+    filter_source = "user" if filters else "none"
+
+    if (
+        filters is None
+        and payload.use_llm
+        and config.LLM_API_KEY
+        and config.LLM_MODEL
+    ):
+        try:
+            plan = extract_plan(payload.query)
+        except LLMError as exc:
+            logger.warning("Query understanding dilewati: %s", exc)
+
+        if plan is not None:
+            filters = dict(plan.filters)
+            if plan.exclude_keywords:
+                filters["exclude_keywords"] = plan.exclude_keywords
+            filters = filters or None
+            filter_source = "llm" if filters else "none"
+
+            if plan.needs_clarification:
+                return {
+                    "query": payload.query,
+                    "clarification": plan.needs_clarification,
+                    "applied_filters": {},
+                    "assumptions": plan.assumptions,
+                    "filter_source": "llm",
+                    "results": [],
+                }
+
+            if plan.intent == "definition":
+                definition = _resolve_definition(payload.query, plan)
+                if definition:
+                    related: list[dict[str, Any]] = []
+                    related_filter = (
+                        {"keyword": definition["name"]}
+                        if definition["kind"] == "keyword"
+                        else None
+                    )
+                    if related_filter:
+                        try:
+                            related = hybrid_search(
+                                payload.query,
+                                related_filter,
+                                payload.top_k,
+                                driver=request.app.state.driver,
+                                use_vector=False,
+                            )
+                        except Exception as exc:  # noqa: BLE001
+                            logger.warning("Kartu terkait tidak diambil: %s", exc)
+                    generated = _maybe_answer(
+                        payload, plan, related, definition=definition
+                    )
+                    return {
+                        "query": payload.query,
+                        "definition": definition,
+                        "applied_filters": related_filter or {},
+                        "assumptions": plan.assumptions,
+                        "filter_source": "llm",
+                        "answer": generated["answer"] if generated else None,
+                        "sources": _sources(
+                            related, generated["used_sources"]
+                        )
+                        if generated
+                        else [],
+                        "results": related,
+                    }
+
+    try:
+        results = hybrid_search(
+            payload.query,
+            filters,
+            payload.top_k,
+            driver=request.app.state.driver,
+        )
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=503, detail=f"Hybrid retrieval error: {exc}"
+        ) from exc
+
+    generated = _maybe_answer(payload, plan, results)
+    return {
+        "query": payload.query,
+        "filters": filters or {},
+        "applied_filters": filters or {},
+        "assumptions": plan.assumptions if plan else [],
+        "filter_source": filter_source,
+        "answer": generated["answer"] if generated else None,
+        "sources": _sources(results, generated["used_sources"])
+        if generated
+        else [],
+        "results": results,
+    }

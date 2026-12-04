@@ -38,6 +38,7 @@ def _filter_clauses(
         "max_health": f"{alias}.health <= $max_health",
         "collectible": f"{alias}.collectible = $collectible",
         "has_text": f"{alias}.hasNativeText = $has_text",
+        "is_base_champion": f"{alias}.isBaseChampion = $is_base_champion",
     }
     for key, clause in scalar.items():
         value = filters.get(key)
@@ -56,6 +57,13 @@ def _filter_clauses(
         if value:
             clauses.append(clause)
             params[key] = value
+
+    excluded_keywords = filters.get("exclude_keywords")
+    if excluded_keywords:
+        clauses.append(
+            f"NONE(kw IN {alias}.keywords WHERE kw IN $exclude_keywords)"
+        )
+        params["exclude_keywords"] = list(excluded_keywords)
 
     text = filters.get("text")
     if text:

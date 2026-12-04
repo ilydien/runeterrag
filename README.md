@@ -4,8 +4,8 @@ Hybrid Graph RAG untuk dataset **Legends of Runeterra (LoR) Data Dragon**.
 Proyek ini menggabungkan **Neo4j** (graph), **Qdrant** (vector), dan **FastAPI**
 sebagai kerangka integrasi.
 
-> Status: graph ingestion dan vector ingestion sudah diimplementasikan;
-> hybrid retrieval masih stub untuk dikerjakan Kesan.
+> Status: graph ingestion, vector ingestion, dan hybrid retrieval (RRF)
+> sudah diimplementasikan; layer LLM belum.
 
 ## Cakupan data
 
@@ -61,6 +61,8 @@ pip install -r requirements-vector.txt
 python -m src.vector.load --recreate
 python -m src.vector.validate
 python -m src.vector.search "kartu yang membekukan musuh"
+
+uvicorn src.api.main:app --port 8000   # butuh Neo4j + Qdrant aktif
 ```
 
 ## Struktur repo
@@ -81,12 +83,13 @@ python -m src.vector.search "kartu yang membekukan musuh"
 │  ├─ common/                 # config, model, text helper
 │  ├─ graph/                  # extract, load, queries, validate, reset
 │  ├─ vector/                 # teks embedding, schema, ingest, search
-│  ├─ retrieval/              # RRF + stub hybrid (Kesan)
+│  ├─ retrieval/              # hybrid graph + vector (RRF)
 │  └─ api/                    # FastAPI skeleton
 ├─ tests/
 └─ docs/
    ├─ kontrak-integrasi.md
-   └─ arsitektur.md
+   ├─ arsitektur.md
+   └─ cara-kerja.md
 ```
 
 ## Skema graph singkat
@@ -151,6 +154,14 @@ Panduan lengkap: `docs/handoff-vector.md`.
 
 Snapshot hanya menggantikan embedding corpus. Query tetap membutuhkan model
 `intfloat/multilingual-e5-large`.
+
+Collection juga menyimpan definisi keyword (`kind=keyword`) agar pertanyaan
+"apa itu X" bisa dicari secara semantic. Tambah tanpa meng-embed ulang kartu:
+
+```bash
+docker compose --profile ingest run --rm vector-ingest \
+  python -m src.vector.load --keywords-only
+```
 
 ## Catatan data penting
 

@@ -173,6 +173,11 @@ Payload:
 
 Point ID: UUID5 deterministik dari `cardCode`.
 
+Selain kartu, collection menyimpan satu point `kind=keyword` untuk setiap
+keyword (64) berisi `name` dan `description`. `keyword_search(query, top_k)`
+mengembalikan definisi keyword secara semantic; `vector_search()` mengabaikan
+point ini karena tidak punya `card_code`.
+
 Filter MVP mengikuti graph:
 
 ```text
@@ -199,11 +204,51 @@ punya `card_code`; `score` adalah cosine asli, bukan skor RRF.
 ### Hybrid (Kesan)
 
 ```python
-hybrid_search(query: str, top_k: int = 10) -> list[dict]
+hybrid_search(query: str, filters: dict | None = None, top_k: int = 10) -> list[dict]
 ```
 
 Merge memakai **Reciprocal Rank Fusion** (`src/retrieval/hybrid.py`), dedupe by `card_code`.
-Graph harus menyediakan ranked candidate list, bukan sekadar `ORDER BY cost, name`.
+Tanpa filter terstruktur, query dipakai sebagai filter `text` graph (cocok untuk
+nama kartu). Graph belum punya skor relevansi, jadi kandidatnya masih
+`ORDER BY cost, name`.
+
+Payload hasil sudah dinormalisasi ke field tetap: `card_code`, `name`, `type`,
+`supertype`, `regions`, `keywords`, `subtypes`, `formats`, `cost`, `attack`,
+`health`, `rarity`, `set`, `collectible`, `has_native_text`, `text_status`,
+`fusion_score`. Field `score` (cosine) hanya ada pada item yang juga muncul di
+hasil vector.
+
+### Query understanding (LLM, opsional)
+
+Jika request tidak mengirim `filters` dan `use_llm=true`, `/query` meminta LLM
+menerjemahkan pertanyaan menjadi `QueryPlan`: `intent`, `filters`,
+`exclude_keywords`, `entities`, `assumptions`, dan `needs_clarification`.
+LLM tidak menentukan hasil; validator membuang key/nilai yang tidak ada di data,
+lalu graph/vector mengeksekusi filter.
+
+Kebijakan konversi: `murah` → `max_cost=2`, `sedang` → 3–5, `mahal` →
+`min_cost=6`, `champion` → `supertype=Champion`, `level 1` →
+`is_base_champion=true`. Nama kartu ambigu memicu `needs_clarification`.
+
+Response menambahkan `applied_filters`, `assumptions`, `filter_source`
+(`user`/`llm`/`none`), dan `clarification` bila perlu. Untuk `intent=definition`,
+response juga berisi `definition` (`kind`, `name`, `description`) dan
+`results` berisi kartu yang memiliki keyword tersebut.
+
+Jika `answer=true` (default), LLM menyusun jawaban natural dari `definition`
+dan `results`. Response berisi `answer` (teks) dan `sources` (kartu yang
+benar-benar dikutip, tervalidasi terhadap hasil retrieval). Kirim
+`"answer": false` untuk melewati panggilan LLM kedua ini. Tanpa `LLM_API_KEY` /
+`LLM_MODEL`, pemanggilan dilewati dan `/query` kembali ke hybrid biasa.
+
+Konfigurasi OpenCode Go (OpenAI-compatible):
+
+```env
+LLM_BASE_URL=https://opencode.ai/zen/go/v1
+LLM_MODEL=deepseek-v4.1-flash
+LLM_API_KEY=<key dari OpenCode>
+LLM_SESSION_ID=runeterrarag
+```
 
 ## 5. Endpoint API awal
 
@@ -214,7 +259,7 @@ Graph harus menyediakan ranked candidate list, bukan sekadar `ORDER BY cost, nam
 | GET | `/search` | aktif |
 | GET | `/related/{card_code}` | aktif |
 | GET | `/aggregate` | aktif |
-| POST | `/query` | 501 (Kesan) |
+| POST | `/query` | aktif (graph + vector RRF) |
 
 ## 6. Keterbatasan data yang wajib diketahui
 

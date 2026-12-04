@@ -19,6 +19,15 @@ def test_search_query_without_filters():
     assert params["limit"] == 20
 
 
+def test_search_query_graph_only_filters():
+    cypher, params = build_search_query(
+        {"is_base_champion": True, "exclude_keywords": ["Immobile", "Can't Block"]}
+    )
+    assert "c.isBaseChampion = $is_base_champion" in cypher
+    assert "NONE(kw IN c.keywords WHERE kw IN $exclude_keywords)" in cypher
+    assert params["exclude_keywords"] == ["Immobile", "Can't Block"]
+
+
 def test_aggregate_query_region():
     cypher, params = build_aggregate_query("region")
     assert "IN_REGION" in cypher
