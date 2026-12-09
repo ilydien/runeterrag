@@ -95,7 +95,7 @@ class CypherSearchResult:
 
 
 def enabled() -> bool:
-    return bool(config.CYPHER_LLM_API_KEY and config.CYPHER_LLM_MODEL)
+    return bool(config.API_LLM_API_KEY and config.API_LLM_MODEL)
 
 
 def _globals_values() -> dict[str, list[str]]:
@@ -442,14 +442,14 @@ def _content_text(content: Any) -> str:
 def _chat(messages: list[dict[str, str]], *, max_tokens: int | None = None) -> str:
     if not enabled():
         raise CypherLLMError(
-            "CYPHER_LLM_API_KEY/CYPHER_LLM_MODEL belum diisi"
+            "API_LLM_API_KEY/API_LLM_MODEL belum diisi"
         )
-    base = config.CYPHER_LLM_BASE_URL.rstrip("/")
+    base = config.API_LLM_BASE_URL.rstrip("/")
     url = base if base.endswith("/chat/completions") else f"{base}/chat/completions"
     payload = {
-        "model": config.CYPHER_LLM_MODEL,
-        "temperature": config.CYPHER_LLM_TEMPERATURE,
-        "max_tokens": max_tokens or config.CYPHER_LLM_MAX_TOKENS,
+        "model": config.API_LLM_MODEL,
+        "temperature": config.API_LLM_TEMPERATURE,
+        "max_tokens": max_tokens or config.API_LLM_MAX_TOKENS,
         "messages": messages,
         "stream": False,
     }
@@ -457,13 +457,13 @@ def _chat(messages: list[dict[str, str]], *, max_tokens: int | None = None) -> s
         response = httpx.post(
             url,
             headers={
-                "Authorization": f"Bearer {config.CYPHER_LLM_API_KEY}",
+                "Authorization": f"Bearer {config.API_LLM_API_KEY}",
                 "Content-Type": "application/json",
                 "User-Agent": "RuneTerraG/0.1 (text-to-cypher)",
-                "x-opencode-session": config.CYPHER_LLM_SESSION_ID,
+                "x-opencode-session": config.API_LLM_SESSION_ID,
             },
             json=payload,
-            timeout=config.CYPHER_LLM_TIMEOUT,
+            timeout=config.API_LLM_TIMEOUT,
         )
     except httpx.HTTPError as exc:
         raise CypherLLMError(f"request LLM gagal: {exc}") from exc
@@ -597,7 +597,7 @@ def run_text_to_cypher(
     max_retries: int | None = None,
 ) -> CypherSearchResult:
     attempts_allowed = (
-        config.CYPHER_LLM_MAX_RETRIES if max_retries is None else max(0, int(max_retries))
+        config.API_LLM_MAX_RETRIES if max_retries is None else max(0, int(max_retries))
     )
     messages = build_messages(query, filters, top_k=top_k)
     started = time.perf_counter()
@@ -650,8 +650,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.check:
         print("provider:", config.CYPHER_PROVIDER)
         print("enabled:", enabled())
-        print("model:", config.CYPHER_LLM_MODEL)
-        print("base_url:", config.CYPHER_LLM_BASE_URL)
+        print("model:", config.API_LLM_MODEL)
+        print("base_url:", config.API_LLM_BASE_URL)
         if not enabled():
             print("API key/model belum diisi.")
             return 1

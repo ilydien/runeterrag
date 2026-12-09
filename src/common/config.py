@@ -45,24 +45,36 @@ EMBEDDING_MODEL = os.getenv(
 )
 EMBEDDING_DIM = int(os.getenv("EMBEDDING_DIM", "1024"))
 
-LLM_API_KEY = os.getenv("LLM_API_KEY", "")
-LLM_MODEL = os.getenv("LLM_MODEL", "")
-LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1")
-LLM_TIMEOUT = int(os.getenv("LLM_TIMEOUT", "45"))
-
-# Text-to-Cypher untuk Graph/Hybrid. Default regex menjaga perilaku lama.
-CYPHER_PROVIDER = os.getenv("CYPHER_PROVIDER", "regex").strip().lower()
-CYPHER_LLM_API_KEY = os.getenv("CYPHER_LLM_API_KEY", "")
-CYPHER_LLM_BASE_URL = os.getenv(
-    "CYPHER_LLM_BASE_URL", "https://opencode.ai/inference/go/openai/v1"
+# Satu konfigurasi universal untuk jawaban /query dan text-to-Cypher.
+API_LLM_API_KEY = os.getenv("API_LLM_API_KEY", "")
+API_LLM_BASE_URL = os.getenv(
+    "API_LLM_BASE_URL", "https://opencode.ai/inference/go/openai/v1"
 )
-CYPHER_LLM_MODEL = os.getenv("CYPHER_LLM_MODEL", "deepseek-v4.1-flash")
-CYPHER_LLM_TIMEOUT = int(os.getenv("CYPHER_LLM_TIMEOUT", "60"))
-CYPHER_LLM_MAX_RETRIES = int(os.getenv("CYPHER_LLM_MAX_RETRIES", "2"))
-CYPHER_LLM_TEMPERATURE = float(os.getenv("CYPHER_LLM_TEMPERATURE", "0"))
-CYPHER_LLM_MAX_TOKENS = int(os.getenv("CYPHER_LLM_MAX_TOKENS", "1200"))
-CYPHER_LLM_CACHE_PATH = os.getenv("CYPHER_LLM_CACHE_PATH", "").strip()
+API_LLM_MODEL = os.getenv("API_LLM_MODEL", "deepseek-v4.1-flash")
+API_LLM_TIMEOUT = int(os.getenv("API_LLM_TIMEOUT", "60"))
+API_LLM_MAX_RETRIES = int(os.getenv("API_LLM_MAX_RETRIES", "2"))
+API_LLM_TEMPERATURE = float(os.getenv("API_LLM_TEMPERATURE", "0"))
+API_LLM_MAX_TOKENS = int(os.getenv("API_LLM_MAX_TOKENS", "1600"))
+API_LLM_CACHE_PATH = os.getenv("API_LLM_CACHE_PATH", "").strip()
 # OpenCode Go memakai header ini untuk routing/prompt caching.
-CYPHER_LLM_SESSION_ID = os.getenv(
-    "CYPHER_LLM_SESSION_ID", f"runeterrag-{uuid.uuid4().hex}"
+API_LLM_SESSION_ID = os.getenv(
+    "API_LLM_SESSION_ID", f"runeterrag-{uuid.uuid4().hex}"
 ).strip()
+
+# Provider graph: regex atau llm.
+CYPHER_PROVIDER = os.getenv("CYPHER_PROVIDER", "regex").strip().lower()
+
+# Alias lama untuk kompatibilitas modul yang belum dimigrasikan.
+LLM_API_KEY = API_LLM_API_KEY
+LLM_MODEL = API_LLM_MODEL
+LLM_BASE_URL = API_LLM_BASE_URL
+LLM_TIMEOUT = API_LLM_TIMEOUT
+CYPHER_LLM_API_KEY = API_LLM_API_KEY
+CYPHER_LLM_BASE_URL = API_LLM_BASE_URL
+CYPHER_LLM_MODEL = API_LLM_MODEL
+CYPHER_LLM_TIMEOUT = API_LLM_TIMEOUT
+CYPHER_LLM_MAX_RETRIES = API_LLM_MAX_RETRIES
+CYPHER_LLM_TEMPERATURE = API_LLM_TEMPERATURE
+CYPHER_LLM_MAX_TOKENS = API_LLM_MAX_TOKENS
+CYPHER_LLM_CACHE_PATH = API_LLM_CACHE_PATH
+CYPHER_LLM_SESSION_ID = API_LLM_SESSION_ID

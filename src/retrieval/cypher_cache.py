@@ -30,7 +30,7 @@ class CypherCache:
                 "query": query,
                 "filters": filters or {},
                 "prompt_version": PROMPT_VERSION,
-                "model": config.CYPHER_LLM_MODEL,
+                "model": config.API_LLM_MODEL,
             },
             ensure_ascii=False,
             sort_keys=True,

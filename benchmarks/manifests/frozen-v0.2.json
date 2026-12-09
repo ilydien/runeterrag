@@ -28,22 +28,6 @@
       "sha256": "cb6188cb47d40c18fdd25bf789d88451be3d57156b4cf09ac5de6b7a48b43754",
       "bytes": 832790,
       "required": true
-    },
-    {
-      "path": "benchmarks/rag/requests_v0.2.jsonl",
-      "role": "generation-requests-plain",
-      "sha256": "294e35fbd59dcbab0fd00adbfd841fa2690932534fc3dd7b535c5c538bf336bd",
-      "bytes": 238386,
-      "required": true,
-      "n_records": 94
-    },
-    {
-      "path": "benchmarks/rag/claim_audit_b4b.jsonl",
-      "role": "claim-audit",
-      "sha256": "432302b3e3ce43145faba8035c1a336dd7ffbb233ec61122f6c8ba888aa112f2",
-      "bytes": 34940,
-      "required": true,
-      "n_records": 25
     }
   ]
 }

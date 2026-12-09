@@ -136,16 +136,16 @@ def test_chat_uses_openai_compatible_endpoint(monkeypatch):
         return FakeResponse()
 
     monkeypatch.setattr(cypher_llm.httpx, "post", fake_post)
-    monkeypatch.setattr(cypher_llm.config, "CYPHER_LLM_API_KEY", "test-key")
-    monkeypatch.setattr(cypher_llm.config, "CYPHER_LLM_MODEL", "test-model")
+    monkeypatch.setattr(cypher_llm.config, "API_LLM_API_KEY", "test-key")
+    monkeypatch.setattr(cypher_llm.config, "API_LLM_MODEL", "test-model")
     monkeypatch.setattr(
         cypher_llm.config,
-        "CYPHER_LLM_BASE_URL",
+        "API_LLM_BASE_URL",
         "https://example.test/v1",
     )
     monkeypatch.setattr(
         cypher_llm.config,
-        "CYPHER_LLM_SESSION_ID",
+        "API_LLM_SESSION_ID",
         "test-session",
     )
 

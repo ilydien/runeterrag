@@ -188,8 +188,9 @@ Endpoint utama:
 | POST | `/hybrid/search` | graph + vector + RRF |
 | POST | `/query` | jawaban hybrid dengan sitasi `cardCode` |
 
-`/query` memakai LLM jika `LLM_API_KEY`, `LLM_MODEL`, dan `LLM_BASE_URL` diisi.
-Tanpa key, API tetap menjawab memakai ringkasan deterministik berbasis bukti.
+`/query` memakai satu API LLM (`API_LLM_*`) untuk operasi definition, card,
+filter, relation, dan semantic. Refusal tetap deterministik: `Bukti tidak cukup.`
+Tanpa API key, API memakai fallback deterministik berbasis bukti.
 
 ## Benchmark
 
@@ -263,45 +264,24 @@ Label dibuat dari aturan deterministik, markup, associated role, dan aturan
 teks. Label semantic effect masih silver dan belum divalidasi ahli. Detail dan
 batasan: `benchmarks/README.md` dan `benchmarks/baselines/v0.2/README.md`.
 
-## Generasi jawaban lokal
+## Generation via API
 
-Retrieval dan generasi dipisah supaya jawaban bisa dibekukan sebagai artefak.
-Retrieval tetap di mesin ini; generasi memakai endpoint OpenAI-compatible, di
-sini Ollama dengan Qwen2.5-3B-Instruct.
+Generation runtime memakai satu API LLM untuk `POST /query`:
 
-Pasang Ollama tanpa root:
-
-```bash
-mkdir -p ~/opt/ollama && cd ~/opt/ollama
-curl -fL -o ollama.tar.zst \
-  https://github.com/ollama/ollama/releases/latest/download/ollama-linux-amd64.tar.zst
-tar --zstd -xf ollama.tar.zst && rm ollama.tar.zst
+```dotenv
+API_LLM_API_KEY=...
+API_LLM_BASE_URL=https://opencode.ai/inference/go/openai/v1
+API_LLM_MODEL=deepseek-v4.1-flash
+API_LLM_TIMEOUT=60
+API_LLM_MAX_TOKENS=1600
 ```
 
-Jalankan dan ambil model:
+Operasi yang memakai LLM: `definition`, `card`, `filter`, `relation`, dan
+`semantic`. Operasi `refusal` selalu deterministik. Jika API gagal, sitasi tidak
+valid, atau `content` kosong, API kembali ke jawaban deterministik.
 
-```bash
-./scripts/ollama-local.sh start
-./scripts/ollama-local.sh pull qwen2.5:3b-instruct
-```
-
-Hasil B2 (base model, tanpa fine-tuning):
-
-```bash
-make rag-export
-make rag-generate LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=qwen2.5:3b-instruct
-make rag-evaluate
-```
-
-Untuk container API yang ingin memakai LLM lokal, isi `.env`:
-
-```text
-LLM_BASE_URL=http://host.docker.internal:11434/v1
-LLM_MODEL=qwen2.5:3b-instruct
-LLM_API_KEY=local
-```
-
-Detail dan batasan: `benchmarks/rag/README.md`.
+Eksperimen generation G1–G4 sudah dihapus. Tidak ada lagi grid benchmark
+generation atau adapter QLoRA sebagai gate.
 
 ## Handoff vector
 
@@ -340,10 +320,10 @@ Graph dan Hybrid bisa memakai filter regex lama atau Cypher dari LLM. Atur di
 
 ```dotenv
 CYPHER_PROVIDER=llm
-CYPHER_LLM_API_KEY=...
-CYPHER_LLM_BASE_URL=https://opencode.ai/inference/go/openai/v1
-CYPHER_LLM_MODEL=deepseek-v4.1-flash
-CYPHER_LLM_MAX_RETRIES=2
+API_LLM_API_KEY=...
+API_LLM_BASE_URL=https://opencode.ai/inference/go/openai/v1
+API_LLM_MODEL=deepseek-v4.1-flash
+API_LLM_MAX_RETRIES=2
 ```
 
 Jika API gagal atau Cypher tetap salah setelah retry, retrieval kembali ke regex

@@ -1,10 +1,7 @@
 SHELL := /bin/bash
 .RECIPEPREFIX = >
 
-LLM_BASE_URL ?= http://localhost:11434/v1
-LLM_MODEL ?= qwen2.5:3b-instruct
-
-.PHONY: help up web web-assets down logs ps extract load-graph load-vector load-vector-recreate vector-verify snapshot-vector restore-vector benchmark-build benchmark-extended benchmark-build-v03 benchmark-v03 benchmark notebooks-install notebooks-run fetch-card-images manifest-build manifest-verify conditions-build conditions-verify conditions-finalize validate rag-export rag-generate rag-evaluate rag-train-data rag-train rag-b2-control rag-b3 verify reset-graph test shell
+.PHONY: help up web web-assets down logs ps extract load-graph load-vector load-vector-recreate vector-verify snapshot-vector restore-vector benchmark-build benchmark-extended benchmark-build-v03 benchmark-v03 benchmark notebooks-install notebooks-run fetch-card-images manifest-build manifest-verify validate verify reset-graph test shell
 
 help:
 > @echo "RuneTerraG - perintah utama"
@@ -25,11 +22,7 @@ help:
 > @echo "  make benchmark-v03 # jalankan retrieval pada benchmark v0.3"
 > @echo "  make notebooks-install # pasang pandas, matplotlib, seaborn, ipykernel"
 > @echo "  make notebooks-run     # eksekusi semua notebook eksperimen"
-> @echo "  make validate          # validasi manifest, kondisi, kohort, dan klaim"
-> @echo "  make rag-train-data # bangun dataset QLoRA (bebas kebocoran benchmark)"
-> @echo "  make rag-train    # QLoRA Qwen2.5-3B-Instruct"
-> @echo "  make rag-b2-control # B2 ulang di stack transformers 4-bit"
-> @echo "  make rag-b3       # B3 dengan adapter, stack yang sama dengan B2 control"
+> @echo "  make validate          # validasi manifest, loader, retrieval, dan dokumen"
 > @echo "  make verify       # validasi isi graph"
 > @echo "  make reset-graph  # hapus semua node/edge"
 > @echo "  make down         # hentikan semua service"
@@ -95,7 +88,7 @@ notebooks-install:
 > .venv/bin/python -m ipykernel install --user --name runeterrag --display-name "RuneTerraG"
 
 notebooks-run:
-> for nb in 01_build_qrels 02_retrieval 00_finetune 03_generation 04_evaluation; do \
+> for nb in 01_build_qrels 02_retrieval; do \
 >   jupyter nbconvert --to notebook --execute --inplace \
 >     --ExecutePreprocessor.kernel_name=runeterrag notebooks/$$nb.ipynb; \
 > done
@@ -109,40 +102,9 @@ manifest-build:
 manifest-verify:
 > .venv/bin/python -m benchmarks.manifest verify --manifest benchmarks/manifests/frozen-v0.2.json --strict
 > .venv/bin/python -m benchmarks.manifest verify --manifest benchmarks/manifests/frozen-v0.3.json --strict
-> .venv/bin/python -m benchmarks.manifest verify --manifest benchmarks/manifests/generation-frozen.json --strict
-
-conditions-build:
-> .venv/bin/python -m benchmarks.rag.conditions --build --run-dir benchmarks/rag/runs/gen-2x2-v1
-
-conditions-verify:
-> .venv/bin/python -m benchmarks.rag.conditions --dry-run --run-dir benchmarks/rag/runs/gen-2x2-v1
-
-conditions-finalize:
-> .venv/bin/python -m benchmarks.rag.conditions --finalize --run-dir benchmarks/rag/runs/gen-2x2-v1
 
 validate:
 > .venv/bin/python -m benchmarks.validate --suite all
-
-rag-export:
-> .venv/bin/python -m benchmarks.rag.export_requests --results benchmarks/baselines/v0.2/results_extended.json --queries benchmarks/queries_v0.2.jsonl --mode intent_aware --output benchmarks/rag/requests_v0.2.jsonl
-
-rag-generate:
-> .venv/bin/python -m benchmarks.rag.generate --requests benchmarks/rag/requests_v0.2.jsonl --output benchmarks/rag/answers.jsonl --base-url $(LLM_BASE_URL) --model $(LLM_MODEL) --resume
-
-rag-evaluate:
-> .venv/bin/python -m benchmarks.rag.evaluate --answers benchmarks/rag/answers.jsonl --requests benchmarks/rag/requests_v0.2.jsonl --output benchmarks/rag/eval_answers.json
-
-rag-train-data:
-> .venv/bin/python -m benchmarks.rag.build_training_data --output benchmarks/rag/train.jsonl
-
-rag-train:
-> .venv-train/bin/python -m benchmarks.rag.train_qlora --train benchmarks/rag/train.jsonl --output-dir benchmarks/rag/runs/train-qlora-v1/adapter --epochs 1 --max-seq-len 896
-
-rag-b2-control:
-> .venv-train/bin/python -m benchmarks.rag.generate_peft --output benchmarks/rag/answers_b2c.jsonl
-
-rag-b3:
-> .venv-train/bin/python -m benchmarks.rag.generate_peft --adapter benchmarks/rag/adapter --output benchmarks/rag/answers_b3.jsonl
 
 verify:
 > docker compose --profile ingest run --rm graph-ingest python -m src.graph.validate

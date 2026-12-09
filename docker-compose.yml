@@ -107,17 +107,15 @@ services:
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-intfloat/multilingual-e5-large}
       EMBEDDING_DIM: ${EMBEDDING_DIM:-1024}
       HF_HOME: /app/.cache/huggingface
-      LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_MODEL: ${LLM_MODEL:-}
-      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
-      CYPHER_PROVIDER: ${CYPHER_PROVIDER:-regex}
-      CYPHER_LLM_API_KEY: ${CYPHER_LLM_API_KEY:-}
-      CYPHER_LLM_BASE_URL: ${CYPHER_LLM_BASE_URL:-https://opencode.ai/inference/go/openai/v1}
-      CYPHER_LLM_MODEL: ${CYPHER_LLM_MODEL:-deepseek-v4.1-flash}
-      CYPHER_LLM_TIMEOUT: ${CYPHER_LLM_TIMEOUT:-60}
-      CYPHER_LLM_MAX_RETRIES: ${CYPHER_LLM_MAX_RETRIES:-2}
-      CYPHER_LLM_TEMPERATURE: ${CYPHER_LLM_TEMPERATURE:-0}
-      CYPHER_LLM_MAX_TOKENS: ${CYPHER_LLM_MAX_TOKENS:-1200}
+      CYPHER_PROVIDER: ${CYPHER_PROVIDER:-llm}
+      API_LLM_API_KEY: ${API_LLM_API_KEY:-}
+      API_LLM_BASE_URL: ${API_LLM_BASE_URL:-https://opencode.ai/inference/go/openai/v1}
+      API_LLM_MODEL: ${API_LLM_MODEL:-deepseek-v4.1-flash}
+      API_LLM_TIMEOUT: ${API_LLM_TIMEOUT:-60}
+      API_LLM_MAX_RETRIES: ${API_LLM_MAX_RETRIES:-2}
+      API_LLM_TEMPERATURE: ${API_LLM_TEMPERATURE:-0}
+      API_LLM_MAX_TOKENS: ${API_LLM_MAX_TOKENS:-1200}
+      API_LLM_SESSION_ID: ${API_LLM_SESSION_ID:-runeterrag}
       PROCESSED_DIR: /app/processed
       DATA_DIR: /app/data
     extra_hosts:

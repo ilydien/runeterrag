@@ -305,7 +305,7 @@ def build_provider(
     if normalized == "regex":
         return RegexGraphProvider()
     if normalized == "llm":
-        path = cache_path or config.CYPHER_LLM_CACHE_PATH or None
+        path = cache_path or config.API_LLM_CACHE_PATH or None
         return LLMGraphProvider(CypherCache(path))
     raise ValueError(f"graph provider tidak dikenal: {name}")
 

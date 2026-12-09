@@ -99,7 +99,7 @@ python -m benchmarks.run \
   --output benchmarks/results/v0.2_llm.json
 ```
 
-`llm` memakai `CYPHER_LLM_*` dari `.env`. Jika API gagal, provider mencatat
+`llm` memakai `API_LLM_*` dari `.env`. Jika API gagal, provider mencatat
 `cypher_used_fallback=true` dan memakai regex. Hasil baru tidak menimpa
 `benchmarks/baselines/`.
 
@@ -174,28 +174,11 @@ Interpretasi:
 - Expansion tidak mengubah ranking (`MRR` sama), tetapi menaikkan
   `evidence_recall` 0.572 -> 0.589 dan `context_size` 9.1 -> 14.5.
 
-## Generasi jawaban (B1/B2/B3)
+## Generation
 
-Retrieval dan generasi dipisah. Retrieval tetap di mesin ini, generasi bisa
-dijalankan di endpoint OpenAI-compatible mana pun (Ollama, llama.cpp, vLLM,
-API hosted).
-
-```bash
-make rag-export     # hasil retrieval -> benchmarks/rag/requests_v0.2.jsonl
-make rag-generate   # -> benchmarks/rag/answers.jsonl
-make rag-evaluate   # metrik sitasi, grounding, refusal, uji berpasangan
-```
-
-Detail: `benchmarks/rag/README.md`.
-
-### Membaca B2-B4
-
-Angka `labelP` resmi memberi nol pada jawaban tanpa sitasi. Karena itu delta
-resmi mencampur citation coverage dengan precision. Untuk B2, coverage naik
-dari 50/84 ke 83/84; 34 query mulai menyitir. Pada 49 penyitir bersama,
-precision naik +0,115. Untuk B3, 18 query mulai menyitir; pada 50 penyitir
-bersama, precision naik +0,103. G4-G2 memiliki 83 penyitir yang sama dengan
-delta +0,106. Interaksi B4 sekitar -0,142 dan hanya deskriptif.
+Eksperimen generation G1–G4 sudah dihapus. Generation runtime sekarang memakai
+`POST /query` dan satu API LLM (`API_LLM_*`). Refusal tetap deterministik.
+Tidak ada lagi benchmark generation atau adapter QLoRA sebagai gate.
 
 ## Benchmark v0.3 (superset)
 
@@ -265,12 +248,11 @@ Evaluasi retrieval v0.4 ada di `notebooks/02_retrieval.ipynb` dan memakai modul 
 - Kategori ekstensi ditambahkan untuk menguji graph, sehingga kenaikan overall
   sebagian berasal dari komposisi benchmark. Bandingkan per kategori.
 - Benchmark ini mengukur retrieval, bukan kualitas jawaban LLM.
-- RAGAS dan fine-tuning LoRA/QLoRA belum termasuk di runner ini.
+- RAGAS belum termasuk; generation runtime memakai API eksternal.
 
 ## Pengembangan berikutnya
 
 - Audit label terstratifikasi minimal 20 query.
 - Evaluasi abstention untuk query out-of-scope.
-- RAGAS pada subset terstratifikasi.
-- Prompt engineering baseline B2.
-- QLoRA B3 dengan data training terpisah dari query benchmark.
+- Evaluasi generation API dengan RAGAS/claim audit.
+- Perbaikan entity resolution pada text-to-Cypher.

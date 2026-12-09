@@ -1,8 +1,8 @@
-"""Adapter LLM opsional untuk menjawab berdasarkan konteks retrieval.
+"""Adapter LLM untuk menjawab berdasarkan konteks retrieval.
 
-API tetap bisa dipakai tanpa LLM. Jika ``LLM_API_KEY`` dan ``LLM_MODEL``
-tersedia, adapter ini memanggil endpoint chat completions yang kompatibel
-dengan OpenAI. Jika tidak, API memakai jawaban deterministik.
+Semua operasi answerable di ``/query`` memakai API yang sama dengan
+text-to-Cypher: ``API_LLM_*``. Jika API gagal, pemanggil memakai fallback
+deterministik.
 """
 
 from __future__ import annotations
@@ -19,40 +19,64 @@ logger = logging.getLogger(__name__)
 
 
 def enabled() -> bool:
-    return bool(config.LLM_API_KEY and config.LLM_MODEL)
+    return bool(config.API_LLM_API_KEY and config.API_LLM_MODEL)
 
 
 def generate_answer(
     query: str,
     cards: list[dict[str, Any]],
+    *,
+    operation: str = "semantic",
+    context_text: str | None = None,
+    strict: bool = False,
 ) -> str | None:
-    if not enabled() or not cards:
+    if not enabled():
+        return None
+    if not cards and not context_text:
         return None
 
-    messages = build_answer_messages(query, cards)
-    if not messages[-1]["content"].strip():
-        return None
-
+    messages = build_answer_messages(
+        query,
+        cards,
+        operation=operation,
+        context_text=context_text,
+        strict=strict,
+    )
     payload = {
-        "model": config.LLM_MODEL,
-        "temperature": 0.2,
-        "max_tokens": 700,
+        "model": config.API_LLM_MODEL,
+        "temperature": config.API_LLM_TEMPERATURE,
+        "max_tokens": config.API_LLM_MAX_TOKENS,
         "messages": messages,
+        "stream": False,
     }
-    url = f"{config.LLM_BASE_URL.rstrip('/')}/chat/completions"
+    base = config.API_LLM_BASE_URL.rstrip("/")
+    url = base if base.endswith("/chat/completions") else f"{base}/chat/completions"
     try:
         response = httpx.post(
             url,
             headers={
-                "Authorization": f"Bearer {config.LLM_API_KEY}",
+                "Authorization": f"Bearer {config.API_LLM_API_KEY}",
                 "Content-Type": "application/json",
+                "User-Agent": "RuneTerraG/0.1 (answer-generation)",
+                "x-opencode-session": config.API_LLM_SESSION_ID,
             },
             json=payload,
-            timeout=config.LLM_TIMEOUT,
+            timeout=config.API_LLM_TIMEOUT,
         )
         response.raise_for_status()
         data = response.json()
-        content = data["choices"][0]["message"]["content"]
+        message = data["choices"][0]["message"]
+        # Jangan memakai reasoning_content sebagai jawaban: isinya proses
+        # berpikir, bukan jawaban final. Jika content kosong, fallback.
+        content = message.get("content")
+        if not content:
+            logger.warning("LLM mengembalikan content kosong; memakai fallback")
+            return None
+        if isinstance(content, list):
+            content = "".join(
+                str(item.get("text", "")) if isinstance(item, dict) else str(item)
+                for item in content
+            )
         return str(content).strip() or None
     except Exception as exc:  # noqa: BLE001 - fallback ke jawaban deterministik
         logger.warning("LLM gagal, memakai fallback deterministik: %s", exc)
