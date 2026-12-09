@@ -7,6 +7,7 @@ dipakai baik saat run lokal maupun di dalam Docker Compose.
 from __future__ import annotations
 
 import os
+import uuid
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -48,3 +49,20 @@ LLM_API_KEY = os.getenv("LLM_API_KEY", "")
 LLM_MODEL = os.getenv("LLM_MODEL", "")
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1")
 LLM_TIMEOUT = int(os.getenv("LLM_TIMEOUT", "45"))
+
+# Text-to-Cypher untuk Graph/Hybrid. Default regex menjaga perilaku lama.
+CYPHER_PROVIDER = os.getenv("CYPHER_PROVIDER", "regex").strip().lower()
+CYPHER_LLM_API_KEY = os.getenv("CYPHER_LLM_API_KEY", "")
+CYPHER_LLM_BASE_URL = os.getenv(
+    "CYPHER_LLM_BASE_URL", "https://opencode.ai/inference/go/openai/v1"
+)
+CYPHER_LLM_MODEL = os.getenv("CYPHER_LLM_MODEL", "deepseek-v4.1-flash")
+CYPHER_LLM_TIMEOUT = int(os.getenv("CYPHER_LLM_TIMEOUT", "60"))
+CYPHER_LLM_MAX_RETRIES = int(os.getenv("CYPHER_LLM_MAX_RETRIES", "2"))
+CYPHER_LLM_TEMPERATURE = float(os.getenv("CYPHER_LLM_TEMPERATURE", "0"))
+CYPHER_LLM_MAX_TOKENS = int(os.getenv("CYPHER_LLM_MAX_TOKENS", "1200"))
+CYPHER_LLM_CACHE_PATH = os.getenv("CYPHER_LLM_CACHE_PATH", "").strip()
+# OpenCode Go memakai header ini untuk routing/prompt caching.
+CYPHER_LLM_SESSION_ID = os.getenv(
+    "CYPHER_LLM_SESSION_ID", f"runeterrag-{uuid.uuid4().hex}"
+).strip()

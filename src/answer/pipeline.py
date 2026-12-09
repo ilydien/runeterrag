@@ -171,6 +171,7 @@ def resolve(
     driver: Any,
     top_k: int,
     retrieval_mode: str = "hybrid",
+    graph_provider: Any | None = None,
 ) -> EvidenceBundle:
     if retrieval_mode not in MODES:
         raise ValueError(f"mode retrieval tidak dikenal: {retrieval_mode}")
@@ -185,6 +186,7 @@ def resolve(
         filters=plan.filters,
         driver=driver,
         top_k=top_k,
+        graph_provider=graph_provider,
     )
     return EvidenceBundle(cards, retrieval_mode, plan.filters)
 
@@ -285,6 +287,7 @@ def answer_query(
     driver: Any,
     top_k: int = 10,
     retrieval_mode: str = "hybrid",
+    graph_provider: Any | None = None,
 ) -> AnswerResult:
     plan = plan_query(query, filters)
     evidence = resolve(
@@ -292,6 +295,7 @@ def answer_query(
         driver=driver,
         top_k=top_k,
         retrieval_mode=retrieval_mode,
+        graph_provider=graph_provider,
     )
     cards = evidence.cards
     llm_used = False

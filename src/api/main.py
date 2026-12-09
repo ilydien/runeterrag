@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field
 from src.answer.pipeline import answer_query
 from src.common import config
 from src.graph import queries
+from src.retrieval.graph_provider import get_default_provider
 from src.retrieval.hybrid import hybrid_search
 from src.retrieval.intent import parse_query_filters
 
@@ -350,6 +351,7 @@ def hybrid_search_endpoint(payload: QueryRequest, request: Request):
                 top_k=payload.top_k,
                 filters=filters,
                 driver=request.app.state.driver,
+                graph_provider=get_default_provider(),
             ),
         }
     except Exception as exc:  # noqa: BLE001
@@ -369,6 +371,7 @@ def hybrid_query(payload: QueryRequest, request: Request):
             driver=request.app.state.driver,
             top_k=payload.top_k,
             retrieval_mode=payload.retrieval_mode,
+            graph_provider=get_default_provider(),
         )
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(

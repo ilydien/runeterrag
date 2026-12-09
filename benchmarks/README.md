@@ -77,6 +77,31 @@ docker compose run --rm \
   api python -m benchmarks.run --mode all --top-k 10
 ```
 
+### Sumber kandidat graph
+
+`--graph-provider` memilih dari mana filter/Cypher graph berasal:
+
+| Provider | Arti |
+|---|---|
+| `gold` | `query.filters` dari file benchmark (baseline lama, default) |
+| `regex` | `parse_query_filters()` tanpa oracle filter |
+| `llm` | text-to-Cypher dari query mentah |
+
+Contoh:
+
+```bash
+python -m benchmarks.run \
+  --queries benchmarks/queries_v0.2.jsonl \
+  --mode all --top-k 10 \
+  --graph-provider llm \
+  --cypher-cache benchmarks/results/cypher_cache.jsonl \
+  --output benchmarks/results/v0.2_llm.json
+```
+
+`llm` memakai `CYPHER_LLM_*` dari `.env`. Jika API gagal, provider mencatat
+`cypher_used_fallback=true` dan memakai regex. Hasil baru tidak menimpa
+`benchmarks/baselines/`.
+
 ## Mode
 
 | Mode | Arti |

@@ -329,6 +329,33 @@ Panduan lengkap: `docs/handoff-vector.md`.
 Snapshot hanya menggantikan embedding corpus. Query tetap membutuhkan model
 `intfloat/multilingual-e5-large`.
 
+## Text-to-Cypher Graph/Hybrid
+
+Graph dan Hybrid bisa memakai filter regex lama atau Cypher dari LLM. Atur di
+`.env`:
+
+```dotenv
+CYPHER_PROVIDER=llm
+CYPHER_LLM_API_KEY=...
+CYPHER_LLM_BASE_URL=https://opencode.ai/inference/go/openai/v1
+CYPHER_LLM_MODEL=deepseek-v4.1-flash
+CYPHER_LLM_MAX_RETRIES=2
+```
+
+Jika API gagal atau Cypher tetap salah setelah retry, retrieval kembali ke regex
+dan mencatat `cypher_used_fallback=true`. Untuk eksperimen A:
+
+```bash
+python -m benchmarks.run \
+  --queries benchmarks/queries_v0.2.jsonl \
+  --mode all --top-k 10 \
+  --graph-provider llm \
+  --cypher-cache benchmarks/results/cypher_cache.jsonl \
+  --output benchmarks/results/v0.2_llm.json
+```
+
+Pembanding `gold` dan `regex` ada di `notebooks/02b_retrieval_llm.ipynb`.
+
 ## Catatan data penting
 
 - 183 kartu tanpa `descriptionRaw` (179 vanilla + 4 placeholder).

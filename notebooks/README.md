@@ -11,6 +11,7 @@ ke eksperimen generation, lalu ke batas klaim.
 ```text
 01_data.ipynb          profil korpus, query, label, dan split
 02_retrieval.ipynb     A1-A4 dan benchmark v0.3
+02b_retrieval_llm.ipynb  perbandingan graph gold/regex/text-to-Cypher
 00_finetune.ipynb      QLoRA, GPU, hanya saat melatih ulang
 03_generation.ipynb    G0-G4 dan B1-B4
 04_evaluation.ipynb    grounding, claim support, dan P1 context filtering

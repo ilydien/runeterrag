@@ -10,6 +10,7 @@ from collections import defaultdict
 from typing import Any
 
 from src.graph import queries
+from src.retrieval.graph_provider import get_default_provider
 from src.retrieval.hybrid import hybrid_search, rank_graph_cards
 
 MODES = (
@@ -52,7 +53,16 @@ def _graph_cards(
     *,
     driver: Any,
     top_k: int,
+    provider: Any | None = None,
 ) -> list[dict[str, Any]]:
+    if provider is not None:
+        result = provider.search(
+            driver,
+            query,
+            filters,
+            limit=max(top_k * 5, 30),
+        )
+        return result.cards[:top_k]
     graph_filters = dict(filters) if filters else {"text": query}
     cards = queries.search(driver, graph_filters, limit=max(top_k * 5, 30))
     return rank_graph_cards(cards, query)[:top_k]
@@ -76,9 +86,26 @@ def _weighted(
     driver: Any,
     top_k: int,
     graph_weight: float = 0.5,
+    provider: Any | None = None,
 ) -> list[dict[str, Any]]:
-    graph = _graph_cards(query, filters, driver=driver, top_k=max(top_k * 2, 20))
-    vector = _vector_cards(query, filters, top_k=max(top_k * 2, 20))
+    graph = _graph_cards(
+        query,
+        filters,
+        driver=driver,
+        top_k=max(top_k * 2, 20),
+        provider=provider,
+    )
+    vector_filters = dict(filters)
+    if provider is not None and provider.last_result is not None:
+        vector_filters = {
+            **vector_filters,
+            **(provider.last_result.filters or {}),
+        }
+    vector = _vector_cards(
+        query,
+        vector_filters,
+        top_k=max(top_k * 2, 20),
+    )
     scores: dict[str, float] = defaultdict(float)
     payload: dict[str, dict[str, Any]] = {}
     for ranked, weight in ((graph, graph_weight), (vector, 1.0)):
@@ -99,19 +126,47 @@ def retrieve(
     filters: dict[str, Any] | None = None,
     driver: Any,
     top_k: int = 10,
+    graph_provider: Any | None = None,
 ) -> list[dict[str, Any]]:
     filters = filters or {}
+    provider = graph_provider
+    if provider is None and mode in {
+        "graph",
+        "hybrid",
+        "hybrid_expand",
+        "hybrid_weighted",
+    }:
+        provider = get_default_provider()
     if mode == "vector":
         return _pack(_vector_cards(query, filters, top_k=top_k)[:top_k], "vector")
     if mode == "graph":
-        return _pack(_graph_cards(query, filters, driver=driver, top_k=top_k), "graph")
+        return _pack(
+            _graph_cards(
+                query,
+                filters,
+                driver=driver,
+                top_k=top_k,
+                provider=provider,
+            ),
+            "graph",
+        )
     if mode == "hybrid":
         return hybrid_search(
-            query, top_k=top_k, filters=filters, driver=driver, expand=False
+            query,
+            top_k=top_k,
+            filters=filters,
+            driver=driver,
+            expand=False,
+            graph_provider=provider,
         )
     if mode == "hybrid_expand":
         return hybrid_search(
-            query, top_k=top_k, filters=filters, driver=driver, expand=True
+            query,
+            top_k=top_k,
+            filters=filters,
+            driver=driver,
+            expand=True,
+            graph_provider=provider,
         )
     if mode == "semantic_first":
         seeds = _vector_cards(query, filters, top_k=max(top_k * 2, 20))
@@ -144,5 +199,11 @@ def retrieve(
                 break
         return _pack(ordered[:top_k], "semantic_first")
     if mode == "hybrid_weighted":
-        return _weighted(query, filters, driver=driver, top_k=top_k)
+        return _weighted(
+            query,
+            filters,
+            driver=driver,
+            top_k=top_k,
+            provider=provider,
+        )
     raise ValueError(f"mode retrieval tidak dikenal: {mode}")
