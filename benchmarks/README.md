@@ -253,15 +253,7 @@ Urutan sel: setup dan cek LLM, build specs, generate 120 query, inspeksi query, 
 
 Output penuh: `benchmarks/queries_v0.4.jsonl`. Qrels tidak memakai hasil vector, graph, atau hybrid retrieval. Field `filters`, `reference_filters`, dan `required_evidence` tidak ditulis di level atas agar tidak menjadi input retriever. Label tetap silver-standard sampai verifikasi manusia memadai.
 
-Evaluasi v0.4 memakai provider graph `regex` atau `llm`, bukan `gold`, karena benchmark tidak membawa filter referensi:
-
-```bash
-python -m benchmarks.run \
-  --queries benchmarks/queries_v0.4.jsonl \
-  --mode all --top-k 10 \
-  --graph-provider regex \
-  --output benchmarks/results/v0.4_regex.json
-```
+Evaluasi retrieval v0.4 ada di `notebooks/02_retrieval.ipynb` dan memakai modul `benchmarks/v04/retrieval.py`. Hanya tiga mode yang diuji: `vector` tanpa filter, `graph` dengan text-to-Cypher, dan `hybrid` RRF paralel. Provider `gold` dan `regex` tidak dipakai karena benchmark tidak membawa filter referensi. Fallback regex dihitung gagal, bukan hasil graph, supaya klaim text-to-Cypher tetap sah. Metriknya nDCG@10, MRR, Precision@10, dan Recall@10, dilaporkan agregat, per kategori, dan per split. Checkpoint per query dan cache Cypher ada di `benchmarks/runs/v04/`.
 
 ## Batasan
 

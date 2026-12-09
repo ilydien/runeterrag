@@ -358,7 +358,9 @@ python -m benchmarks.run \
   --output benchmarks/results/v0.2_llm.json
 ```
 
-Pembanding `gold` dan `regex` ada di `notebooks/02b_retrieval_llm.ipynb`.
+Pembanding `gold` dan `regex` untuk v0.2 ada di
+`notebooks/archive/02b_retrieval_llm.ipynb`. Evaluasi retrieval v0.4 memakai
+`notebooks/02_retrieval.ipynb` dengan provider text-to-Cypher saja.
 
 ## Catatan data penting
 

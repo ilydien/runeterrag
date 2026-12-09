@@ -1,8 +1,9 @@
 # Notebook eksperimen
 
 Notebook ini memuat ulang eksperimen dari artefak yang tersimpan, dengan tabel
-dan grafik di tiap bagian. Sistem tetap berjalan di Docker; notebook hanya
-membaca hasilnya.
+dan grafik di tiap bagian. Notebook 01 dan 02 adalah pengecualian: keduanya
+menjalankan pipeline dengan gate eksplisit, bukan sekadar membaca hasil.
+Sistem tetap berjalan di Docker.
 
 Urutan baca yang disarankan: **01 -> 02 -> 00 -> 03 -> 04**. Urutan ini
 membawa pembaca dari definisi benchmark, ke pilihan retrieval, ke asal adapter,
@@ -10,17 +11,20 @@ ke eksperimen generation, lalu ke batas klaim.
 
 ```text
 01_build_qrels.ipynb   konstruksi dan analisis benchmark v0.4
-02_retrieval.ipynb     A1-A4 dan benchmark v0.3
-02b_retrieval_llm.ipynb  perbandingan graph gold/regex/text-to-Cypher
+02_retrieval.ipynb     retrieval v0.4: vector, text-to-Cypher, hybrid RRF
 00_finetune.ipynb      QLoRA, GPU, hanya saat melatih ulang
 03_generation.ipynb    G0-G4 dan B1-B4
 04_evaluation.ipynb    grounding, claim support, dan P1 context filtering
+archive/               notebook lama: 02b provider gold/regex dan 02c chart agregat
 lib.py                 loader, tema seaborn, kamus warna
 ```
 
+Notebook di `archive/` disimpan untuk riwayat dan tidak dijalankan oleh
+`make notebooks-run`.
+
 Benchmark v0.3 adalah superset v0.2: 94 query lama ditambah 46 query baru.
-Generation tetap memakai 94 query. Notebook 02 menampilkan hasil v0.3 penuh,
-subset v0.2, dan keluarga query tambahan.
+Generation tetap memakai 94 query. Hasil v0.3 tersimpan di
+`benchmarks/baselines/v0.3/` dan tidak lagi ditampilkan di notebook 02.
 
 Benchmark v0.4 adalah benchmark baru: 120 query, 20 per kategori, dengan
 qrels silver-standard. Workflow ada di `01_build_qrels.ipynb`, output
@@ -28,6 +32,13 @@ qrels silver-standard. Workflow ada di `01_build_qrels.ipynb`, output
 offline dan tidak ada dua konfigurasi pilot/full. Satu konfigurasi
 `RUN_FULL_BUILD` menjalankan seluruh pipeline. LLM annotation memakai batch
 70 kartu dan concurrency terbatas 16, dengan progress bar dan checkpoint per batch.
+
+Notebook 02 khusus evaluasi retrieval v0.4: tiga mode (`vector`, `graph`
+text-to-Cypher, `hybrid` RRF paralel) dan empat metrik (nDCG, MRR, precision,
+recall). Gate `RUN_RETRIEVAL` default `False`. Hasil per query dan cache Cypher
+ada di `benchmarks/runs/v04/`. Perbandingan provider `gold` dan `regex` untuk
+v0.2 dipindah ke `archive/02b_retrieval_llm.ipynb` dan tidak dipakai lagi untuk
+v0.4.
 
 ## Pasang
 
@@ -38,7 +49,7 @@ uv pip install --python .venv/bin/python -r requirements-notebooks.txt
 
 ## Dua mode
 
-Notebook memakai gate eksplisit: `RUN_TRAINING`, `RUN_GENERATION`, `RUN_FRESH`, `RUN_CONTEXT_FILTER`, dan `RUN_RAGAS`. Semua default `False`.
+Notebook memakai gate eksplisit: `RUN_TRAINING`, `RUN_GENERATION`, `RUN_FRESH`, `RUN_RETRIEVAL`, `RUN_CONTEXT_FILTER`, dan `RUN_RAGAS`. Semua default `False`.
 
 | Mode | Arti |
 |---|---|
