@@ -9,7 +9,7 @@ membawa pembaca dari definisi benchmark, ke pilihan retrieval, ke asal adapter,
 ke eksperimen generation, lalu ke batas klaim.
 
 ```text
-01_data.ipynb          profil korpus, query, label, dan split
+01_build_qrels.ipynb   konstruksi dan analisis benchmark v0.4
 02_retrieval.ipynb     A1-A4 dan benchmark v0.3
 02b_retrieval_llm.ipynb  perbandingan graph gold/regex/text-to-Cypher
 00_finetune.ipynb      QLoRA, GPU, hanya saat melatih ulang
@@ -21,6 +21,13 @@ lib.py                 loader, tema seaborn, kamus warna
 Benchmark v0.3 adalah superset v0.2: 94 query lama ditambah 46 query baru.
 Generation tetap memakai 94 query. Notebook 02 menampilkan hasil v0.3 penuh,
 subset v0.2, dan keluarga query tambahan.
+
+Benchmark v0.4 adalah benchmark baru: 120 query, 20 per kategori, dengan
+qrels silver-standard. Workflow ada di `01_build_qrels.ipynb`, output
+`benchmarks/queries_v0.4.jsonl`, dan gate LLM default `False`. Tidak ada mode
+offline dan tidak ada dua konfigurasi pilot/full. Satu konfigurasi
+`RUN_FULL_BUILD` menjalankan seluruh pipeline. LLM annotation memakai batch
+70 kartu dan concurrency terbatas 16, dengan progress bar dan checkpoint per batch.
 
 ## Pasang
 
@@ -51,7 +58,7 @@ berjalan offline.
 ## Jalankan semua
 
 ```bash
-for nb in 01_data 02_retrieval 00_finetune 03_generation 04_evaluation; do
+for nb in 01_build_qrels 02_retrieval 00_finetune 03_generation 04_evaluation; do
   jupyter nbconvert --to notebook --execute --inplace \
     --ExecutePreprocessor.kernel_name=runeterrag notebooks/$nb.ipynb
 done

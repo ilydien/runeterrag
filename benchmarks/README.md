@@ -18,6 +18,7 @@ benchmarks/
 ├─ queries_v0.2.jsonl            # core 47 + 47 ekstensi
 ├─ metrics.py                    # Recall, Precision, MRR, nDCG, evidence
 ├─ run.py                        # runner semua mode retrieval statis
+├─ v04/                          # workflow benchmark 120 query
 ├─ baselines/v0.1/               # snapshot core 47
 ├─ baselines/v0.2/               # snapshot extended 94
 └─ results/                      # output, tidak di-commit
@@ -232,6 +233,35 @@ relasional adalah 14 level-up dan 14 champion spell, yaitu keluarga `variant`.
 
 Label parafrase semantic disalin dari query kanonik dengan efek yang sama,
 bukan anotasi independen. Statusnya tetap silver dan perlu review manusia.
+
+## Benchmark v0.4 (qrels baru)
+
+v0.4 adalah benchmark baru, bukan superset v0.2 atau v0.3. Isinya 120 query independen, 20 per kategori:
+
+| Kategori | Definisi |
+|---|---|
+| `entity_lookup` | identifikasi kartu berdasarkan identitas |
+| `structured_filter` | filter atribut eksplisit |
+| `relational` | satu relasi antarkartu |
+| `multi_hop` | minimal dua relasi antarkartu |
+| `semantic` | makna dan efek kartu |
+| `mixed` | hard constraint + semantik |
+
+Workflow ada di `notebooks/01_build_qrels.ipynb`. Notebook adalah satu-satunya entrypoint. Tidak ada CLI, mode offline, atau konfigurasi pilot terpisah. Isi `.env` lebih dulu, lalu set `RUN_FULL_BUILD = True`.
+
+Urutan sel: setup dan cek LLM, build specs, generate 120 query, inspeksi query, preview rule labels, LLM annotation, review queue, koreksi manual, export, analisis. Generation memakai 30 batch, 4 query per request, dengan progress bar dan checkpoint per batch. Semantic annotation memeriksa semua kartu secara batch (70 kartu/request) dengan concurrency terbatas 16 (`LLM_MAX_WORKERS`). Progress ditampilkan per batch. Jika proses terputus, jalankan ulang notebook dengan konfigurasi sama; checkpoint melanjutkan bagian yang belum selesai.
+
+Output penuh: `benchmarks/queries_v0.4.jsonl`. Qrels tidak memakai hasil vector, graph, atau hybrid retrieval. Field `filters`, `reference_filters`, dan `required_evidence` tidak ditulis di level atas agar tidak menjadi input retriever. Label tetap silver-standard sampai verifikasi manusia memadai.
+
+Evaluasi v0.4 memakai provider graph `regex` atau `llm`, bukan `gold`, karena benchmark tidak membawa filter referensi:
+
+```bash
+python -m benchmarks.run \
+  --queries benchmarks/queries_v0.4.jsonl \
+  --mode all --top-k 10 \
+  --graph-provider regex \
+  --output benchmarks/results/v0.4_regex.json
+```
 
 ## Batasan
 

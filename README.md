@@ -203,6 +203,10 @@ make benchmark-build-v03  # v0.2 + 46 query baru -> queries_v0.3.jsonl
 make benchmark-v03        # jalankan semua mode pada v0.3
 ```
 
+Benchmark v0.4 dibangun lewat notebook `notebooks/01_build_qrels.ipynb`, bukan
+CLI. Gate LLM default `False`; satu konfigurasi `RUN_FULL_BUILD` menjalankan
+seluruh pipeline 120 query. Output penuh: `benchmarks/queries_v0.4.jsonl`.
+
 Mode:
 
 ```text

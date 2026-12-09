@@ -95,7 +95,7 @@ notebooks-install:
 > .venv/bin/python -m ipykernel install --user --name runeterrag --display-name "RuneTerraG"
 
 notebooks-run:
-> for nb in 01_data 02_retrieval 00_finetune 03_generation 04_evaluation; do \
+> for nb in 01_build_qrels 02_retrieval 00_finetune 03_generation 04_evaluation; do \
 >   jupyter nbconvert --to notebook --execute --inplace \
 >     --ExecutePreprocessor.kernel_name=runeterrag notebooks/$$nb.ipynb; \
 > done
