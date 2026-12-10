@@ -253,7 +253,13 @@ python -m benchmarks.v04.generate_answers --limit 5
 ```
 
 Output default: `benchmarks/runs/v04/ragas_v2/generation_hybrid.jsonl`.
-Gunakan `QUERY_ID=SF19 make generate-v04` untuk isolasi satu query.
+Untuk isolasi satu query, gunakan output terpisah:
+
+```bash
+.venv/bin/python -m benchmarks.v04.generate_answers \
+  --query-id SF19 \
+  --output benchmarks/runs/v04/ragas_v2_sf19/generation_hybrid.jsonl
+```
 
 Install dependency RAGAS terlebih dahulu:
 
@@ -272,7 +278,9 @@ ini memakai hardened prompts dan output validation; bukan konfigurasi vanilla:
 make ragas-v2
 # isolasi satu query (gunakan root terpisah)
 .venv/bin/python -m benchmarks.v04.ragas_eval_v2 \
-  --query-id SF19 --root benchmarks/runs/v04/ragas_v2_sf19
+  --query-id SF19 \
+  --input benchmarks/runs/v04/ragas_v2_sf19/generation_hybrid.jsonl \
+  --root benchmarks/runs/v04/ragas_v2_sf19
 ```
 
 Output v2:

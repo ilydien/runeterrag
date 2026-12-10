@@ -21,7 +21,7 @@ help:
 > @echo "  make benchmark    # jalankan A1/A2/A4 retrieval benchmark"
 > @echo "  make benchmark-v03 # jalankan retrieval pada benchmark v0.3"
 > @echo "  make generate-v04 # generate jawaban v0.4 (ragas_v2) via hybrid + API"
-> @echo "  make generate-v04-v2 # alias generation v2; QUERY_ID=SF19 untuk isolasi"
+> @echo "  make generate-v04-v2 # alias generation v2; OUTPUT=... QUERY_ID=SF19 untuk isolasi"
 > @echo "  make ragas-v04    # evaluasi RAGAS legacy generation v0.4"
 > @echo "  make ragas-v2     # evaluasi RAGAS v2 + trace; QUERY_ID=SF19 untuk isolasi"
 > @echo "  make ragas-report # buat HTML low-score RAGAS legacy"
@@ -89,7 +89,7 @@ generate-v04:
 > .venv/bin/python -m benchmarks.v04.generate_answers --output benchmarks/runs/v04/ragas_v2/generation_hybrid.jsonl $(if $(QUERY_ID),--query-id $(QUERY_ID),)
 
 generate-v04-v2:
-> .venv/bin/python -m benchmarks.v04.generate_answers --output benchmarks/runs/v04/ragas_v2/generation_hybrid.jsonl $(if $(QUERY_ID),--query-id $(QUERY_ID),)
+> .venv/bin/python -m benchmarks.v04.generate_answers --output $(if $(OUTPUT),$(OUTPUT),benchmarks/runs/v04/ragas_v2/generation_hybrid.jsonl) $(if $(QUERY_ID),--query-id $(QUERY_ID),)
 
 ragas-v04:
 > .venv/bin/python -m benchmarks.v04.ragas_eval
