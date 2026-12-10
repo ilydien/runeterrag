@@ -271,6 +271,14 @@ make ragas-v04
 
 Output: `benchmarks/runs/v04/ragas_results.json` dan `ragas_per_query.jsonl`.
 
+Report HTML untuk skor rendah (faithfulness/answer relevancy) dapat dibuat dengan:
+
+```bash
+make ragas-report
+```
+
+Output: `benchmarks/runs/v04/ragas_low_scores.html`.
+
 ## Batasan
 
 - Query out-of-scope tidak dihitung dalam metrik retrieval.

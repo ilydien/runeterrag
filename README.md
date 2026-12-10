@@ -223,6 +223,12 @@ Evaluasi RAGAS generation memakai judge API `gpt-6-luna` dan embedding lokal
 make ragas-v04
 ```
 
+Report HTML low-score:
+
+```bash
+make ragas-report
+```
+
 Mode:
 
 ```text
