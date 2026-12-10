@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+from difflib import get_close_matches
 from functools import lru_cache
 from typing import Any
 
@@ -35,6 +36,16 @@ def _definitions() -> dict[str, dict[str, str]]:
     return result
 
 
+_ALIASES = {
+    "atune": "attune",
+}
+
+
+def _lookup_term(query: str) -> str:
+    term = _DEFINITION_RE.sub(" ", query)
+    return normalize_name(term.strip(" ?!.,;:")).strip()
+
+
 def find_definition(query: str) -> dict[str, str] | None:
     normalized = normalize_name(query)
     if not normalized:
@@ -47,6 +58,16 @@ def find_definition(query: str) -> dict[str, str] | None:
     for key in sorted(definitions, key=len, reverse=True):
         if f" {key} " in f" {normalized} ":
             return definitions[key]
+
+    term = _lookup_term(query)
+    term = _ALIASES.get(term, term)
+    if term in definitions:
+        return definitions[term]
+    # Typo tolerance hanya untuk query definisi; cutoff tinggi agar tidak
+    # memetakan istilah pendek ke keyword yang tidak dimaksud.
+    matches = get_close_matches(term, definitions.keys(), n=1, cutoff=0.85)
+    if matches:
+        return definitions[matches[0]]
     return None
 
 

@@ -10,6 +10,7 @@ from src.api import llm
 from src.answer.pipeline import plan_query
 from src.generation.answers import fallback_answer, response_status
 from src.generation.context import context_hash, serialize_contexts
+from src.generation.definitions import definition_answer
 from src.retrieval.evaluated import MODES, EvaluatedRetriever
 from src.retrieval.graph_provider import get_default_provider
 from src.retrieval.relation_evidence import collect_relation_evidence
@@ -58,6 +59,7 @@ def answer_query_evaluated(
 
     plan = plan_query(query, {})
     operation = _OPERATION.get(plan.operation, "semantic")
+    definition = definition_answer(query) if plan.operation == "definition" else None
 
     if plan.operation == "refusal":
         answer = "Bukti tidak cukup."
@@ -99,15 +101,22 @@ def answer_query_evaluated(
         else []
     )
     contexts = serialize_contexts(cards, relation_evidence)
+    if definition:
+        # Definisi resmi ikut masuk sebagai context tambahan; retrieval tetap
+        # berjalan agar kartu pendukung tetap tersedia di UI.
+        contexts = [definition, *contexts]
     result = llm.generate_answer_result(
         query,
         cards,
         operation=operation,
+        context_text=definition,
         relation_evidence=relation_evidence,
     )
-    fallback_used = result.answer is None
-    answer = result.answer or fallback_answer(cards)
-    status = response_status(answer, fallback_used=fallback_used)
+    fallback_used = result.answer is None and not definition
+    answer = result.answer or definition or fallback_answer(cards)
+    status = "normal" if (result.answer is None and definition) else response_status(
+        answer, fallback_used=fallback_used
+    )
     citations = sorted(set(_CODE_RE.findall(answer)))
     return EvaluatedAnswer(
         answer=answer,
