@@ -615,7 +615,18 @@ def test_sem08_allows_general_targets():
 
 def test_sem08_card_code_is_not_hardcoded():
     for path in Path("benchmarks/v05").glob("*.py"):
-        assert "06MT034" not in path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8")
+        assert "06MT034" not in text
+        assert "06NX014" not in text
+        assert "Disintegrate" not in text
+
+
+def test_sem08_excludes_damage_triggered_kill():
+    spec = SEMANTIC_SPECS[7]
+    limits = " ".join(spec.operational_limits)
+    assert "when it takes damage, kill it" in limits
+    assert "tetap bergantung pada damage" in limits
+    assert "tidak memenuhi kriteria relevansi" in limits
 
 
 def test_pilot_sample_is_deterministic(corpus):

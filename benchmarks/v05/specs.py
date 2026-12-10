@@ -137,7 +137,7 @@ SEMANTIC_SPECS: tuple[SemanticSpec, ...] = (
         "Efek Kill atau Obliterate yang dapat secara langsung menyingkirkan unit lawan tanpa bergantung pada damage. Efek dengan target umum seperti \"a unit\" atau \"a unit or landmark\" tetap relevan apabila dapat menargetkan unit lawan.",
         "Efek yang hanya menargetkan unit sekutu, damage yang berpotensi membunuh, Capture, Recall, dan Stun.",
         ("Kill", "Obliterate"),
-        ("Target tidak harus secara eksklusif merupakan unit lawan. Efek Kill atau Obliterate dengan target umum dapat memenuhi kriteria selama unit lawan merupakan target yang valid.",),
+        ("Target tidak harus secara eksklusif merupakan unit lawan. Efek Kill atau Obliterate dengan target umum dapat memenuhi kriteria selama unit lawan merupakan target yang valid.", "Efek yang membunuh sebagai akibat atau pemicu damage, seperti 'when it takes damage, kill it', tetap bergantung pada damage dan tidak memenuhi kriteria relevansi."),
         ("deal ", "strike", "capture", "recall"),
         _split(8),
     ),
