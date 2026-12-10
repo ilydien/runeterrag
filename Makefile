@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 .RECIPEPREFIX = >
 
-.PHONY: help up web web-assets down logs ps extract load-graph load-vector load-vector-recreate vector-verify snapshot-vector restore-vector benchmark-build benchmark-extended benchmark-build-v03 benchmark-v03 benchmark notebooks-install notebooks-run fetch-card-images manifest-build manifest-verify validate verify reset-graph test shell
+.PHONY: help up web web-assets down logs ps extract load-graph load-vector load-vector-recreate vector-verify snapshot-vector restore-vector benchmark-build benchmark-extended benchmark-build-v03 benchmark-v03 generate-v04 benchmark notebooks-install notebooks-run fetch-card-images manifest-build manifest-verify validate verify reset-graph test shell
 
 help:
 > @echo "RuneTerraG - perintah utama"
@@ -20,6 +20,7 @@ help:
 > @echo "  make benchmark-build-v03 # bangun query v0.2 + 46 query baru"
 > @echo "  make benchmark    # jalankan A1/A2/A4 retrieval benchmark"
 > @echo "  make benchmark-v03 # jalankan retrieval pada benchmark v0.3"
+> @echo "  make generate-v04 # generate jawaban v0.4 via hybrid + API"
 > @echo "  make notebooks-install # pasang pandas, matplotlib, seaborn, ipykernel"
 > @echo "  make notebooks-run     # eksekusi semua notebook eksperimen"
 > @echo "  make validate          # validasi manifest, loader, retrieval, dan dokumen"
@@ -78,6 +79,9 @@ benchmark-build-v03:
 
 benchmark-v03:
 > docker compose run --rm -v "$(PWD):/app" -w /app api python -m benchmarks.run --queries benchmarks/queries_v0.3.jsonl --output benchmarks/results/v0.3.json --top-k 10
+
+generate-v04:
+> .venv/bin/python -m benchmarks.v04.generate_answers --output benchmarks/runs/v04/generation_hybrid.jsonl
 
 fetch-card-images:
 > python3 scripts/fetch_card_images.py --workers 8 --refresh-thumbnails

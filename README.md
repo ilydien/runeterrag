@@ -208,6 +208,14 @@ Benchmark v0.4 dibangun lewat notebook `notebooks/01_build_qrels.ipynb`, bukan
 CLI. Gate LLM default `False`; satu konfigurasi `RUN_FULL_BUILD` menjalankan
 seluruh pipeline 120 query. Output penuh: `benchmarks/queries_v0.4.jsonl`.
 
+Generation v0.4 memakai hybrid retrieval + `API_LLM_*`:
+
+```bash
+make generate-v04
+```
+
+Output default: `benchmarks/runs/v04/generation_hybrid.jsonl`.
+
 Mode:
 
 ```text

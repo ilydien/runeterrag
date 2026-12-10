@@ -238,6 +238,21 @@ Output penuh: `benchmarks/queries_v0.4.jsonl`. Qrels tidak memakai hasil vector,
 
 Evaluasi retrieval v0.4 ada di `notebooks/02_retrieval.ipynb` dan memakai modul `benchmarks/v04/retrieval.py`. Hanya tiga mode yang diuji: `vector` tanpa filter, `graph` dengan text-to-Cypher, dan `hybrid` RRF paralel. Provider `gold` dan `regex` tidak dipakai karena benchmark tidak membawa filter referensi. Fallback regex dihitung gagal, bukan hasil graph, supaya klaim text-to-Cypher tetap sah. Metriknya nDCG@10, MRR, Precision@10, dan Recall@10, dilaporkan agregat, per kategori, dan per split. Checkpoint per query dan cache Cypher ada di `benchmarks/runs/v04/`.
 
+### Generation v0.4
+
+`benchmarks/v04/generate_answers.py` menjalankan hybrid retrieval lalu
+menghasilkan jawaban melalui `API_LLM_*`. Output menyimpan `question`, `answer`,
+`contexts`, `citations`, `card_codes`, dan metadata retrieval/generation yang
+siap dipakai RAGAS.
+
+```bash
+make generate-v04
+# atau
+python -m benchmarks.v04.generate_answers --limit 5
+```
+
+Output default: `benchmarks/runs/v04/generation_hybrid.jsonl`.
+
 ## Batasan
 
 - Query out-of-scope tidak dihitung dalam metrik retrieval.
