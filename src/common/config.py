@@ -7,6 +7,7 @@ dipakai baik saat run lokal maupun di dalam Docker Compose.
 from __future__ import annotations
 
 import os
+import uuid
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -44,7 +45,53 @@ EMBEDDING_MODEL = os.getenv(
 )
 EMBEDDING_DIM = int(os.getenv("EMBEDDING_DIM", "1024"))
 
-LLM_API_KEY = os.getenv("LLM_API_KEY", "")
-LLM_MODEL = os.getenv("LLM_MODEL", "")
-LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1")
-LLM_TIMEOUT = int(os.getenv("LLM_TIMEOUT", "45"))
+# Satu konfigurasi universal untuk jawaban /query dan text-to-Cypher.
+API_LLM_API_KEY = os.getenv("API_LLM_API_KEY", "")
+API_LLM_BASE_URL = os.getenv(
+    "API_LLM_BASE_URL", "https://opencode.ai/inference/go/openai/v1"
+)
+API_LLM_MODEL = os.getenv("API_LLM_MODEL", "deepseek-v4.1-flash")
+API_LLM_TIMEOUT = int(os.getenv("API_LLM_TIMEOUT", "60"))
+API_LLM_MAX_RETRIES = int(os.getenv("API_LLM_MAX_RETRIES", "2"))
+API_LLM_TEMPERATURE = float(os.getenv("API_LLM_TEMPERATURE", "0"))
+API_LLM_MAX_TOKENS = int(os.getenv("API_LLM_MAX_TOKENS", "1600"))
+API_LLM_CACHE_PATH = os.getenv("API_LLM_CACHE_PATH", "").strip()
+# OpenCode Go memakai header ini untuk routing/prompt caching.
+API_LLM_SESSION_ID = os.getenv(
+    "API_LLM_SESSION_ID", f"runeterrag-{uuid.uuid4().hex}"
+).strip()
+
+# Provider graph: regex atau llm.
+CYPHER_PROVIDER = os.getenv("CYPHER_PROVIDER", "regex").strip().lower()
+
+# RAGAS judge memakai API; embedding memakai model lokal yang sama dengan Qdrant.
+JUDGE_LLM_API_KEY = os.getenv("JUDGE_LLM_API_KEY") or API_LLM_API_KEY
+JUDGE_LLM_BASE_URL = os.getenv("JUDGE_LLM_BASE_URL") or API_LLM_BASE_URL
+JUDGE_LLM_MODEL = os.getenv("JUDGE_LLM_MODEL", "gpt-6-luna")
+JUDGE_LLM_TIMEOUT = int(os.getenv("JUDGE_LLM_TIMEOUT", "180"))
+JUDGE_LLM_SESSION_ID = os.getenv(
+    "JUDGE_LLM_SESSION_ID", f"runeterrag-judge-{uuid.uuid4().hex}"
+).strip()
+# Jangan biarkan RAGAS diam-diam turun ke CPU: benchmark ini memakai GPU.
+RAGAS_EMBEDDING_MODEL = EMBEDDING_MODEL
+RAGAS_EMBEDDING_DEVICE = os.getenv(
+    "RAGAS_EMBEDDING_DEVICE", "cuda"
+).strip() or "cuda"
+RAGAS_EMBEDDING_BATCH_SIZE = int(
+    os.getenv("RAGAS_EMBEDDING_BATCH_SIZE", "32")
+)
+
+# Alias lama untuk kompatibilitas modul yang belum dimigrasikan.
+LLM_API_KEY = API_LLM_API_KEY
+LLM_MODEL = API_LLM_MODEL
+LLM_BASE_URL = API_LLM_BASE_URL
+LLM_TIMEOUT = API_LLM_TIMEOUT
+CYPHER_LLM_API_KEY = API_LLM_API_KEY
+CYPHER_LLM_BASE_URL = API_LLM_BASE_URL
+CYPHER_LLM_MODEL = API_LLM_MODEL
+CYPHER_LLM_TIMEOUT = API_LLM_TIMEOUT
+CYPHER_LLM_MAX_RETRIES = API_LLM_MAX_RETRIES
+CYPHER_LLM_TEMPERATURE = API_LLM_TEMPERATURE
+CYPHER_LLM_MAX_TOKENS = API_LLM_MAX_TOKENS
+CYPHER_LLM_CACHE_PATH = API_LLM_CACHE_PATH
+CYPHER_LLM_SESSION_ID = API_LLM_SESSION_ID

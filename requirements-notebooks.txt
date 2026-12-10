@@ -4,3 +4,4 @@ seaborn>=0.13
 ipykernel>=6.29
 nbformat>=5.10
 nbconvert>=7.16
+tqdm>=4.66

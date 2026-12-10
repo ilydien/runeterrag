@@ -38,7 +38,8 @@ from benchmarks.metrics import (
 )
 from src.common import config
 from src.graph import queries
-from src.retrieval.hybrid import hybrid_search, rank_graph_cards
+from src.retrieval.graph_provider import build_provider
+from src.retrieval.hybrid import hybrid_search
 from src.retrieval.router import intent_aware_search
 from src.vector.load import get_client
 
@@ -74,21 +75,43 @@ def codes_from_items(items: list[dict[str, Any]]) -> list[str]:
     ]
 
 
-def graph_codes(driver, query: dict[str, Any], top_k: int) -> list[str]:
-    filters = query.get("filters") or {}
-    graph_filters = dict(filters) if filters else {"text": query["query"]}
-    cards = queries.search(driver, graph_filters, limit=max(top_k * 5, 30))
-    ranked = rank_graph_cards(cards, query["query"])
-    return [str(card.get("cardCode") or "") for card in ranked[:top_k] if card.get("cardCode")]
+def graph_codes(
+    driver,
+    query: dict[str, Any],
+    top_k: int,
+    provider,
+) -> list[str]:
+    # Provider gold memakai filter oracle benchmark; regex/llm menerima query
+    # mentah agar pendekatan konversi benar-benar diuji.
+    filters = (query.get("filters") or {}) if provider.name == "gold" else {}
+    result = provider.search(
+        driver,
+        query["query"],
+        filters,
+        limit=max(top_k * 5, 30),
+    )
+    return [
+        str(card.get("cardCode") or "")
+        for card in result.cards[:top_k]
+        if card.get("cardCode")
+    ]
 
 
-def vector_codes(qdrant, query: dict[str, Any], top_k: int) -> list[str]:
+def vector_codes(
+    qdrant,
+    query: dict[str, Any],
+    top_k: int,
+    filters: dict[str, Any] | None = None,
+) -> list[str]:
     from src.vector.search import vector_search
 
-    filters = query.get("filters") or None
+    if filters is None:
+        effective = query.get("filters") or None
+    else:
+        effective = filters or None
     rows = vector_search(
         query["query"],
-        filters=filters,
+        filters=effective,
         top_k=top_k,
         client=qdrant,
     )
@@ -117,10 +140,21 @@ def weighted_hybrid_codes(
     query: dict[str, Any],
     top_k: int,
     *,
+    provider,
     graph_weight: float = 0.5,
 ) -> list[str]:
-    graph_ranked = graph_codes(driver, query, max(top_k * 2, 20))
-    vector_ranked = vector_codes(qdrant, query, max(top_k * 2, 20))
+    graph_ranked = graph_codes(driver, query, max(top_k * 2, 20), provider)
+    graph_filters = (
+        provider.last_result.filters
+        if provider.last_result is not None
+        else (query.get("filters") or {})
+    )
+    vector_ranked = vector_codes(
+        qdrant,
+        query,
+        max(top_k * 2, 20),
+        filters=graph_filters,
+    )
     return weighted_rrf(
         [graph_ranked, vector_ranked],
         [graph_weight, 1.0],
@@ -179,6 +213,7 @@ def run_mode(
     driver,
     qdrant,
     top_k: int,
+    provider,
 ) -> tuple[list[str], list[str]]:
     started = time.perf_counter()
     items: list[dict[str, Any]] = []
@@ -193,25 +228,27 @@ def run_mode(
         )
         codes = codes_from_items(items)[:top_k]
     elif mode == "graph":
-        codes = graph_codes(driver, query, top_k)
+        codes = graph_codes(driver, query, top_k, provider)
     elif mode == "hybrid":
         items = hybrid_search(
             query["query"],
             top_k=top_k,
-            filters=query.get("filters") or None,
+            filters=(query.get("filters") or None) if provider.name == "gold" else None,
             driver=driver,
             vector_client=qdrant,
             expand=False,
+            graph_provider=provider,
         )
         codes = codes_from_items(items)[:top_k]
     elif mode == "hybrid_expand":
         items = hybrid_search(
             query["query"],
             top_k=top_k,
-            filters=query.get("filters") or None,
+            filters=(query.get("filters") or None) if provider.name == "gold" else None,
             driver=driver,
             vector_client=qdrant,
             expand=True,
+            graph_provider=provider,
         )
         codes = codes_from_items(items)[:top_k]
     elif mode == "hybrid_weighted":
@@ -220,6 +257,7 @@ def run_mode(
             qdrant,
             query,
             top_k,
+            provider=provider,
             graph_weight=0.5,
         )
     elif mode == "semantic_first":
@@ -247,6 +285,7 @@ def evaluate_one(
     driver,
     qdrant,
     top_k: int,
+    provider,
 ) -> dict[str, Any]:
     answerable = bool(query.get("answerable", True))
     relevant = {
@@ -272,6 +311,7 @@ def evaluate_one(
             "latency_ms": None,
         }
 
+    provider.last_result = None
     started = time.perf_counter()
     retrieved, context = run_mode(
         mode,
@@ -279,8 +319,15 @@ def evaluate_one(
         driver=driver,
         qdrant=qdrant,
         top_k=top_k,
+        provider=provider,
     )
     elapsed_ms = (time.perf_counter() - started) * 1000
+    graph_meta = (
+        provider.last_result.meta()
+        if mode in {"graph", "hybrid", "hybrid_expand", "hybrid_weighted"}
+        and provider.last_result is not None
+        else {}
+    )
     required_items = query.get("required_evidence")
     if required_items:
         required = {
@@ -320,6 +367,7 @@ def evaluate_one(
         "evidence": evidence,
         "metrics": metrics,
         "latency_ms": elapsed_ms,
+        "graph_meta": graph_meta,
     }
 
 
@@ -382,6 +430,21 @@ def main() -> int:
         default=None,
         help="hanya jalankan query pada split tertentu",
     )
+    parser.add_argument(
+        "--graph-provider",
+        choices=("gold", "regex", "llm"),
+        default="gold",
+        help=(
+            "sumber filter/Cypher graph: gold=query.filters benchmark, "
+            "regex=parse_query_filters, llm=text-to-Cypher"
+        ),
+    )
+    parser.add_argument(
+        "--cypher-cache",
+        type=Path,
+        default=None,
+        help="path cache JSONL untuk hasil text-to-Cypher",
+    )
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()
 
@@ -396,10 +459,15 @@ def main() -> int:
         config.NEO4J_URI,
         auth=(config.NEO4J_USER, config.NEO4J_PASSWORD),
     )
+    provider = build_provider(
+        args.graph_provider,
+        cache_path=str(args.cypher_cache) if args.cypher_cache else None,
+    )
     results: dict[str, Any] = {
         "top_k": args.top_k,
         "queries_file": str(args.queries),
         "query_count": len(all_queries),
+        "graph_provider": args.graph_provider,
         "modes": {},
     }
     try:
@@ -412,6 +480,7 @@ def main() -> int:
                     driver=driver,
                     qdrant=qdrant,
                     top_k=args.top_k,
+                    provider=provider,
                 )
                 for query in all_queries
             ]

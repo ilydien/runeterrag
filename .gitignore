@@ -20,6 +20,7 @@ neo4j/
 qdrant/
 qdrant-snapshots/
 benchmarks/results/
+benchmarks/runs/
 *.snapshot
 *.snapshot.sha256
 *.log

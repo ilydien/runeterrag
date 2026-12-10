@@ -18,6 +18,7 @@ benchmarks/
 ├─ queries_v0.2.jsonl            # core 47 + 47 ekstensi
 ├─ metrics.py                    # Recall, Precision, MRR, nDCG, evidence
 ├─ run.py                        # runner semua mode retrieval statis
+├─ v04/                          # workflow benchmark 120 query
 ├─ baselines/v0.1/               # snapshot core 47
 ├─ baselines/v0.2/               # snapshot extended 94
 └─ results/                      # output, tidak di-commit
@@ -76,6 +77,31 @@ docker compose run --rm \
   -v "$PWD:/app" -w /app \
   api python -m benchmarks.run --mode all --top-k 10
 ```
+
+### Sumber kandidat graph
+
+`--graph-provider` memilih dari mana filter/Cypher graph berasal:
+
+| Provider | Arti |
+|---|---|
+| `gold` | `query.filters` dari file benchmark (baseline lama, default) |
+| `regex` | `parse_query_filters()` tanpa oracle filter |
+| `llm` | text-to-Cypher dari query mentah |
+
+Contoh:
+
+```bash
+python -m benchmarks.run \
+  --queries benchmarks/queries_v0.2.jsonl \
+  --mode all --top-k 10 \
+  --graph-provider llm \
+  --cypher-cache benchmarks/results/cypher_cache.jsonl \
+  --output benchmarks/results/v0.2_llm.json
+```
+
+`llm` memakai `API_LLM_*` dari `.env`. Jika API gagal, provider mencatat
+`cypher_used_fallback=true` dan memakai regex. Hasil baru tidak menimpa
+`benchmarks/baselines/`.
 
 ## Mode
 
@@ -148,28 +174,11 @@ Interpretasi:
 - Expansion tidak mengubah ranking (`MRR` sama), tetapi menaikkan
   `evidence_recall` 0.572 -> 0.589 dan `context_size` 9.1 -> 14.5.
 
-## Generasi jawaban (B1/B2/B3)
+## Generation
 
-Retrieval dan generasi dipisah. Retrieval tetap di mesin ini, generasi bisa
-dijalankan di endpoint OpenAI-compatible mana pun (Ollama, llama.cpp, vLLM,
-API hosted).
-
-```bash
-make rag-export     # hasil retrieval -> benchmarks/rag/requests_v0.2.jsonl
-make rag-generate   # -> benchmarks/rag/answers.jsonl
-make rag-evaluate   # metrik sitasi, grounding, refusal, uji berpasangan
-```
-
-Detail: `benchmarks/rag/README.md`.
-
-### Membaca B2-B4
-
-Angka `labelP` resmi memberi nol pada jawaban tanpa sitasi. Karena itu delta
-resmi mencampur citation coverage dengan precision. Untuk B2, coverage naik
-dari 50/84 ke 83/84; 34 query mulai menyitir. Pada 49 penyitir bersama,
-precision naik +0,115. Untuk B3, 18 query mulai menyitir; pada 50 penyitir
-bersama, precision naik +0,103. G4-G2 memiliki 83 penyitir yang sama dengan
-delta +0,106. Interaksi B4 sekitar -0,142 dan hanya deskriptif.
+Eksperimen generation G1–G4 sudah dihapus. Generation runtime sekarang memakai
+`POST /query` dan satu API LLM (`API_LLM_*`). Refusal tetap deterministik.
+Tidak ada lagi benchmark generation atau adapter QLoRA sebagai gate.
 
 ## Benchmark v0.3 (superset)
 
@@ -208,6 +217,94 @@ relasional adalah 14 level-up dan 14 champion spell, yaitu keluarga `variant`.
 Label parafrase semantic disalin dari query kanonik dengan efek yang sama,
 bukan anotasi independen. Statusnya tetap silver dan perlu review manusia.
 
+## Benchmark v0.4 (qrels baru)
+
+v0.4 adalah benchmark baru, bukan superset v0.2 atau v0.3. Isinya 120 query independen, 20 per kategori:
+
+| Kategori | Definisi |
+|---|---|
+| `entity_lookup` | identifikasi kartu berdasarkan identitas |
+| `structured_filter` | filter atribut eksplisit |
+| `relational` | satu relasi antarkartu |
+| `multi_hop` | minimal dua relasi antarkartu |
+| `semantic` | makna dan efek kartu |
+| `mixed` | hard constraint + semantik |
+
+Workflow ada di `notebooks/01_build_qrels.ipynb`. Notebook adalah satu-satunya entrypoint. Tidak ada CLI, mode offline, atau konfigurasi pilot terpisah. Isi `.env` lebih dulu, lalu set `RUN_FULL_BUILD = True`.
+
+Urutan sel: setup dan cek LLM, build specs, generate 120 query, inspeksi query, preview rule labels, LLM annotation, review queue, koreksi manual, export, analisis. Generation memakai 30 batch, 4 query per request, dengan progress bar dan checkpoint per batch. Semantic annotation memeriksa semua kartu secara batch (70 kartu/request) dengan concurrency terbatas 16 (`LLM_MAX_WORKERS`). Progress ditampilkan per batch. Jika proses terputus, jalankan ulang notebook dengan konfigurasi sama; checkpoint melanjutkan bagian yang belum selesai.
+
+Output penuh: `benchmarks/queries_v0.4.jsonl`. Qrels tidak memakai hasil vector, graph, atau hybrid retrieval. Field `filters`, `reference_filters`, dan `required_evidence` tidak ditulis di level atas agar tidak menjadi input retriever. Label tetap silver-standard sampai verifikasi manusia memadai.
+
+Evaluasi retrieval v0.4 ada di `notebooks/02_retrieval.ipynb` dan memakai modul `benchmarks/v04/retrieval.py`. Hanya tiga mode yang diuji: `vector` tanpa filter, `graph` dengan text-to-Cypher, dan `hybrid` RRF paralel. Provider `gold` dan `regex` tidak dipakai karena benchmark tidak membawa filter referensi. Fallback regex dihitung gagal, bukan hasil graph, supaya klaim text-to-Cypher tetap sah. Metriknya nDCG@10, MRR, Precision@10, dan Recall@10, dilaporkan agregat, per kategori, dan per split. Checkpoint per query dan cache Cypher ada di `benchmarks/runs/v04/`.
+
+### Generation v0.5
+
+`benchmarks/v04/generate_answers.py` menjalankan hybrid retrieval lalu
+menghasilkan jawaban melalui `API_LLM_*`. Output v2 menyimpan `question`,
+`answer`, exact `generation_contexts`, `generation_messages`, `context_hash`,
+`retrieved_card_codes`, `generation_card_codes`, `response_status`, dan
+metadata retrieval/generation yang siap dipakai RAGAS v2.
+
+```bash
+make generate-v05
+# atau
+python -m benchmarks.v04.generate_answers --limit 5
+```
+
+Output default: `benchmarks/runs/v05/ragas_v2/generation_hybrid.jsonl`.
+Untuk isolasi satu query, gunakan output terpisah:
+
+```bash
+.venv/bin/python -m benchmarks.v04.generate_answers \
+  --query-id SF19 \
+  --output benchmarks/runs/v05/ragas_v2_sf19/generation_hybrid.jsonl
+```
+
+Install dependency RAGAS terlebih dahulu:
+
+```bash
+.venv/bin/pip install -r requirements-ragas.txt
+# GPU: pasang torch CUDA bila belum.
+.venv/bin/pip install --force-reinstall "torch==2.14.1+cu130" \
+  --index-url https://download.pytorch.org/whl/cu130
+```
+
+Evaluasi RAGAS v2 memakai judge `gpt-6-luna` lewat API dan embedding lokal
+`intfloat/multilingual-e5-large` di GPU, sama dengan embedding Qdrant. Evaluator
+ini memakai hardened prompts dan output validation; bukan konfigurasi vanilla:
+
+```bash
+make ragas-v05
+# isolasi satu query (gunakan root terpisah)
+.venv/bin/python -m benchmarks.v04.ragas_eval_v2 \
+  --query-id SF19 \
+  --input benchmarks/runs/v05/ragas_v2_sf19/generation_hybrid.jsonl \
+  --root benchmarks/runs/v05/ragas_v2_sf19
+```
+
+Output v2:
+
+```text
+benchmarks/runs/v05/ragas_v2/
+    generation_hybrid.jsonl
+    ragas_results.json
+    ragas_per_query.jsonl
+    ragas_traces.jsonl
+    ragas_low_scores.html
+    ragas_cache/
+    manifest.json
+```
+
+Report HTML untuk skor rendah (faithfulness/answer relevancy) dapat dibuat dengan:
+
+```bash
+make ragas-report-v05
+```
+
+Output: `benchmarks/runs/v05/ragas_v2/ragas_low_scores.html`.
+Report legacy tetap tersedia lewat `make ragas-report`.
+
 ## Batasan
 
 - Query out-of-scope tidak dihitung dalam metrik retrieval.
@@ -218,12 +315,13 @@ bukan anotasi independen. Statusnya tetap silver dan perlu review manusia.
 - Kategori ekstensi ditambahkan untuk menguji graph, sehingga kenaikan overall
   sebagian berasal dari komposisi benchmark. Bandingkan per kategori.
 - Benchmark ini mengukur retrieval, bukan kualitas jawaban LLM.
-- RAGAS dan fine-tuning LoRA/QLoRA belum termasuk di runner ini.
+- RAGAS mengukur faithfulness dan answer relevancy; citations tidak dinilai
+  langsung oleh metrik tersebut.
+- Generation runtime memakai API eksternal; embedding RAGAS memakai GPU lokal.
 
 ## Pengembangan berikutnya
 
 - Audit label terstratifikasi minimal 20 query.
 - Evaluasi abstention untuk query out-of-scope.
-- RAGAS pada subset terstratifikasi.
-- Prompt engineering baseline B2.
-- QLoRA B3 dengan data training terpisah dari query benchmark.
+- Audit klaim/citation untuk jawaban yang skor faithfulness-nya rendah.
+- Perbaikan entity resolution pada text-to-Cypher.

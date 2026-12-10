@@ -32,6 +32,11 @@ RESULTS_PATHS = {
     "v0.2_extended": BENCH / "baselines" / "v0.2" / "results_extended.json",
     "v0.3": BENCH / "baselines" / "v0.3" / "results.json",
 }
+RUN_RESULTS_PATHS = {
+    "v0.2_gold": BENCH / "results" / "v0.2_gold.json",
+    "v0.2_regex": BENCH / "results" / "v0.2_regex.json",
+    "v0.2_llm": BENCH / "results" / "v0.2_llm.json",
+}
 REQUEST_PATHS = {
     "v0.2": BENCH / "rag" / "requests_v0.2.jsonl",
     "v0.3": BENCH / "rag" / "requests_v0.3.jsonl",
@@ -186,6 +191,14 @@ def load_cards() -> dict[str, dict[str, Any]]:
 def load_results(name: str = "v0.2_extended") -> dict[str, Any]:
     path = RESULTS_PATHS[name]
     verify_artifact(path, "frozen-v0.3" if name == "v0.3" else "frozen-v0.2")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def load_run_results(name: str) -> dict[str, Any]:
+    """Load hasil run baru (tidak terikat manifest frozen)."""
+    path = RUN_RESULTS_PATHS[name]
+    if not path.exists():
+        raise FileNotFoundError(f"Hasil run belum ada: {path}")
     return json.loads(path.read_text(encoding="utf-8"))
 
 

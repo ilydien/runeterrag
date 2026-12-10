@@ -171,6 +171,7 @@ def resolve(
     driver: Any,
     top_k: int,
     retrieval_mode: str = "hybrid",
+    graph_provider: Any | None = None,
 ) -> EvidenceBundle:
     if retrieval_mode not in MODES:
         raise ValueError(f"mode retrieval tidak dikenal: {retrieval_mode}")
@@ -185,6 +186,7 @@ def resolve(
         filters=plan.filters,
         driver=driver,
         top_k=top_k,
+        graph_provider=graph_provider,
     )
     return EvidenceBundle(cards, retrieval_mode, plan.filters)
 
@@ -261,10 +263,41 @@ def _relation_answer(plan: QueryPlan, cards: list[dict[str, Any]]) -> str:
 def _semantic_answer(plan: QueryPlan, cards: list[dict[str, Any]]) -> tuple[str, bool]:
     if not cards:
         return "Bukti tidak cukup.", False
-    generated = llm.generate_answer(plan.query, cards)
+    generated = llm.generate_answer(plan.query, cards, operation="semantic")
     if generated:
         return generated, True
     return f"Kartu yang relevan: {_join_cards(cards)}.", False
+
+
+def _llm_or_fallback(
+    plan: QueryPlan,
+    cards: list[dict[str, Any]],
+    fallback: str,
+    *,
+    operation: str,
+    context_text: str | None = None,
+) -> tuple[str, bool]:
+    """Coba LLM, verifikasi sitasi, lalu fallback deterministik."""
+    generated = llm.generate_answer(
+        plan.query,
+        cards,
+        operation=operation,
+        context_text=context_text,
+    )
+    if generated:
+        invalid = verify_citations(generated, cards)
+        if invalid:
+            generated = llm.generate_answer(
+                plan.query,
+                cards,
+                operation=operation,
+                context_text=context_text,
+                strict=True,
+            )
+            invalid = verify_citations(generated or "", cards) if generated else []
+        if generated and not invalid:
+            return generated, True
+    return fallback, False
 
 
 def verify_citations(answer: str, cards: list[dict[str, Any]]) -> list[str]:
@@ -285,6 +318,7 @@ def answer_query(
     driver: Any,
     top_k: int = 10,
     retrieval_mode: str = "hybrid",
+    graph_provider: Any | None = None,
 ) -> AnswerResult:
     plan = plan_query(query, filters)
     evidence = resolve(
@@ -292,35 +326,93 @@ def answer_query(
         driver=driver,
         top_k=top_k,
         retrieval_mode=retrieval_mode,
+        graph_provider=graph_provider,
     )
     cards = evidence.cards
     llm_used = False
-
     blocks: list[dict[str, Any]] = []
+
     if plan.operation == "definition":
-        answer = definition_answer(query) or "Bukti tidak cukup."
+        definition = definition_answer(query)
+        fallback = definition or "Bukti tidak cukup."
+        answer, llm_used = _llm_or_fallback(
+            plan,
+            cards,
+            fallback,
+            operation="definition",
+            context_text=definition,
+        )
         blocks = _paragraph_blocks(answer)
     elif plan.operation == "card":
         detail = card_detail_payload(query)
-        answer = detail["answer"] if detail else "Bukti tidak cukup."
-        blocks = _card_blocks(cards) if detail else _paragraph_blocks(answer)
+        fallback = detail["answer"] if detail else "Bukti tidak cukup."
+        answer, llm_used = _llm_or_fallback(
+            plan,
+            cards,
+            fallback,
+            operation="card",
+        )
+        blocks = (
+            _paragraph_blocks(answer)
+            if llm_used
+            else (_card_blocks(cards) if detail else _paragraph_blocks(answer))
+        )
     elif plan.operation == "relation":
-        answer = _relation_answer(plan, cards)
+        if not cards:
+            answer = "Bukti tidak cukup."
+            plan = QueryPlan(
+                query,
+                "refusal",
+                "refusal",
+                filters=plan.filters,
+                entity_name=plan.entity_name,
+                entity_code=plan.entity_code,
+            )
+        else:
+            fallback = _relation_answer(plan, cards)
+            answer, llm_used = _llm_or_fallback(
+                plan,
+                cards,
+                fallback,
+                operation="relation",
+            )
         blocks = _paragraph_blocks(answer)
     elif plan.operation == "filter":
-        answer = _filter_answer(plan, cards)
+        if not cards:
+            answer = "Bukti tidak cukup."
+            plan = QueryPlan(query, "refusal", "refusal", filters=plan.filters)
+        else:
+            fallback = _filter_answer(plan, cards)
+            answer, llm_used = _llm_or_fallback(
+                plan,
+                cards,
+                fallback,
+                operation="filter",
+            )
         blocks = _paragraph_blocks(answer)
     elif plan.operation == "refusal":
         answer = "Bukti tidak cukup."
         blocks = [{"type": "paragraph", "text": answer}]
     else:
-        answer, llm_used = _semantic_answer(plan, cards)
-        blocks = _paragraph_blocks(answer)
         if not cards:
+            answer = "Bukti tidak cukup."
             plan = QueryPlan(
-                query, "refusal", "refusal", filters=plan.filters,
-                entity_name=plan.entity_name, entity_code=plan.entity_code,
+                query,
+                "refusal",
+                "refusal",
+                filters=plan.filters,
+                entity_name=plan.entity_name,
+                entity_code=plan.entity_code,
             )
+        else:
+            fallback = f"Kartu yang relevan: {_join_cards(cards)}."
+            answer, llm_used = _llm_or_fallback(
+                plan,
+                cards,
+                fallback,
+                operation="semantic",
+            )
+        blocks = _paragraph_blocks(answer)
 
     return AnswerResult(
         answer=answer,

@@ -218,27 +218,49 @@ def hybrid_search(
     vector_client: Any | None = None,
     model: Any | None = None,
     expand: bool = True,
+    graph_provider: Any | None = None,
 ) -> list[dict[str, Any]]:
     """Cari kartu dengan graph + vector, lalu gabungkan memakai RRF.
 
     Graph search tetap menjadi sumber kandidat struktural. Vector search
     bersifat opsional: jika Qdrant atau model belum siap, graph-only tetap
     dapat dipakai agar API tidak mati total.
+
+    ``graph_provider`` opsional adalah provider kandidat graph (gold/regex/llm).
+    Jika diberikan, provider yang menentukan filter/Cypher graph; filter hasil
+    provider juga dipakai untuk pre-filter vector.
     """
-    filters = {**parse_query_filters(query), **(filters or {})}
+    explicit_filters = dict(filters or {})
+    graph_result = None
     graph_cards: list[dict[str, Any]] = []
     vector_cards: list[dict[str, Any]] = []
 
-    if driver is not None:
-        try:
-            graph_filters = dict(filters) if filters else {"text": query}
-            graph_cards = queries.search(
-                driver,
-                graph_filters,
-                limit=max(top_k * 5, 30),
-            )
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("Graph search gagal: %s", exc)
+    if graph_provider is not None:
+        filters = explicit_filters
+        if driver is not None:
+            try:
+                graph_result = graph_provider.search(
+                    driver,
+                    query,
+                    explicit_filters,
+                    limit=max(top_k * 5, 30),
+                )
+                graph_cards = graph_result.cards
+                filters = {**explicit_filters, **(graph_result.filters or {})}
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Graph provider gagal: %s", exc)
+    else:
+        filters = {**parse_query_filters(query), **explicit_filters}
+        if driver is not None:
+            try:
+                graph_filters = dict(filters) if filters else {"text": query}
+                graph_cards = queries.search(
+                    driver,
+                    graph_filters,
+                    limit=max(top_k * 5, 30),
+                )
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Graph search gagal: %s", exc)
 
     try:
         from src.vector.search import vector_search
@@ -253,8 +275,11 @@ def hybrid_search(
     except Exception as exc:  # noqa: BLE001 - fallback ke graph-only
         logger.warning("Vector search tidak tersedia: %s", exc)
 
-    graph_ranked_cards = rank_graph_cards(graph_cards, query)
-    if not filters:
+    preserve_order = bool(getattr(graph_result, "preserve_order", False))
+    graph_ranked_cards = (
+        graph_cards if preserve_order else rank_graph_cards(graph_cards, query)
+    )
+    if not filters and not preserve_order:
         # Tanpa filter struktural, hasil graph yang tidak punya kaitan dengan
         # query hanya akan menjadi noise di RRF. Vector yang menangani query
         # semantik seperti sinonim atau bahasa Indonesia.

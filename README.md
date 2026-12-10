@@ -188,8 +188,9 @@ Endpoint utama:
 | POST | `/hybrid/search` | graph + vector + RRF |
 | POST | `/query` | jawaban hybrid dengan sitasi `cardCode` |
 
-`/query` memakai LLM jika `LLM_API_KEY`, `LLM_MODEL`, dan `LLM_BASE_URL` diisi.
-Tanpa key, API tetap menjawab memakai ringkasan deterministik berbasis bukti.
+`/query` memakai satu API LLM (`API_LLM_*`) untuk operasi definition, card,
+filter, relation, dan semantic. Refusal tetap deterministik: `Bukti tidak cukup.`
+Tanpa API key, API memakai fallback deterministik berbasis bukti.
 
 ## Benchmark
 
@@ -202,6 +203,36 @@ make benchmark            # jalankan semua mode pada query core
 make benchmark-build-v03  # v0.2 + 46 query baru -> queries_v0.3.jsonl
 make benchmark-v03        # jalankan semua mode pada v0.3
 ```
+
+Benchmark v0.5 dibangun lewat `notebooks/01_build_qrels_v2.ipynb`, bukan CLI.
+Gate LLM default `False`; satu konfigurasi `RUN_FULL_BUILD` menjalankan seluruh
+pipeline 120 query. Output penuh: `benchmarks/queries_v0.5.jsonl`.
+
+Generation v0.5 memakai hybrid retrieval + `API_LLM_*`:
+
+```bash
+make generate-v05
+```
+
+Output default: `benchmarks/runs/v05/ragas_v2/generation_hybrid.jsonl`.
+Artefak v0.4 tetap disimpan sebagai baseline/legacy.
+
+Evaluasi RAGAS v2 memakai judge API `gpt-6-luna` dan embedding lokal
+`intfloat/multilingual-e5-large` di GPU (sama dengan Qdrant). Evaluator v2
+memakai hardened prompts dan output validation, bukan konfigurasi vanilla:
+
+```bash
+make ragas-v05
+```
+
+Report HTML low-score + trace:
+
+```bash
+make ragas-report-v05
+```
+
+Evaluator legacy v0.4 tetap tersedia: `make generate-v04`, `make ragas-v04`, dan
+`make ragas-report`.
 
 Mode:
 
@@ -259,45 +290,24 @@ Label dibuat dari aturan deterministik, markup, associated role, dan aturan
 teks. Label semantic effect masih silver dan belum divalidasi ahli. Detail dan
 batasan: `benchmarks/README.md` dan `benchmarks/baselines/v0.2/README.md`.
 
-## Generasi jawaban lokal
+## Generation via API
 
-Retrieval dan generasi dipisah supaya jawaban bisa dibekukan sebagai artefak.
-Retrieval tetap di mesin ini; generasi memakai endpoint OpenAI-compatible, di
-sini Ollama dengan Qwen2.5-3B-Instruct.
+Generation runtime memakai satu API LLM untuk `POST /query`:
 
-Pasang Ollama tanpa root:
-
-```bash
-mkdir -p ~/opt/ollama && cd ~/opt/ollama
-curl -fL -o ollama.tar.zst \
-  https://github.com/ollama/ollama/releases/latest/download/ollama-linux-amd64.tar.zst
-tar --zstd -xf ollama.tar.zst && rm ollama.tar.zst
+```dotenv
+API_LLM_API_KEY=...
+API_LLM_BASE_URL=https://opencode.ai/inference/go/openai/v1
+API_LLM_MODEL=deepseek-v4.1-flash
+API_LLM_TIMEOUT=60
+API_LLM_MAX_TOKENS=1600
 ```
 
-Jalankan dan ambil model:
+Operasi yang memakai LLM: `definition`, `card`, `filter`, `relation`, dan
+`semantic`. Operasi `refusal` selalu deterministik. Jika API gagal, sitasi tidak
+valid, atau `content` kosong, API kembali ke jawaban deterministik.
 
-```bash
-./scripts/ollama-local.sh start
-./scripts/ollama-local.sh pull qwen2.5:3b-instruct
-```
-
-Hasil B2 (base model, tanpa fine-tuning):
-
-```bash
-make rag-export
-make rag-generate LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=qwen2.5:3b-instruct
-make rag-evaluate
-```
-
-Untuk container API yang ingin memakai LLM lokal, isi `.env`:
-
-```text
-LLM_BASE_URL=http://host.docker.internal:11434/v1
-LLM_MODEL=qwen2.5:3b-instruct
-LLM_API_KEY=local
-```
-
-Detail dan batasan: `benchmarks/rag/README.md`.
+Eksperimen generation G1–G4 sudah dihapus. Tidak ada lagi grid benchmark
+generation atau adapter QLoRA sebagai gate.
 
 ## Handoff vector
 
@@ -328,6 +338,35 @@ Panduan lengkap: `docs/handoff-vector.md`.
 
 Snapshot hanya menggantikan embedding corpus. Query tetap membutuhkan model
 `intfloat/multilingual-e5-large`.
+
+## Text-to-Cypher Graph/Hybrid
+
+Graph dan Hybrid bisa memakai filter regex lama atau Cypher dari LLM. Atur di
+`.env`:
+
+```dotenv
+CYPHER_PROVIDER=llm
+API_LLM_API_KEY=...
+API_LLM_BASE_URL=https://opencode.ai/inference/go/openai/v1
+API_LLM_MODEL=deepseek-v4.1-flash
+API_LLM_MAX_RETRIES=2
+```
+
+Jika API gagal atau Cypher tetap salah setelah retry, retrieval kembali ke regex
+dan mencatat `cypher_used_fallback=true`. Untuk eksperimen A:
+
+```bash
+python -m benchmarks.run \
+  --queries benchmarks/queries_v0.2.jsonl \
+  --mode all --top-k 10 \
+  --graph-provider llm \
+  --cypher-cache benchmarks/results/cypher_cache.jsonl \
+  --output benchmarks/results/v0.2_llm.json
+```
+
+Pembanding `gold` dan `regex` untuk v0.2 ada di
+`notebooks/archive/02b_retrieval_llm.ipynb`. Evaluasi retrieval v0.4 memakai
+`notebooks/02_retrieval.ipynb` dengan provider text-to-Cypher saja.
 
 ## Catatan data penting
 
