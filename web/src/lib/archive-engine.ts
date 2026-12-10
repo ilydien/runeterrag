@@ -34,6 +34,7 @@ export interface ArchiveAnswer {
   blocks?: AnswerBlock[];
   source?: 'api' | 'local';
   retrievalMode?: string;
+  responseStatus?: 'normal' | 'refusal' | 'fallback';
 }
 
 const STOPWORDS = new Set([

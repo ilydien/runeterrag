@@ -266,7 +266,7 @@ Description: When you Stun or Recall an enemy, I strike it.</code></pre>
             </li>
             <li>
               <span>02</span>
-              <div><strong>Mode retrieval</strong><p>Vector, graph, hybrid, atau semantic-first dipilih eksplisit oleh pengguna.</p></div>
+              <div><strong>Mode retrieval</strong><p>Vector, graph, atau hybrid dipilih eksplisit oleh pengguna.</p></div>
             </li>
             <li>
               <span>03</span>
@@ -274,7 +274,7 @@ Description: When you Stun or Recall an enemy, I strike it.</code></pre>
             </li>
             <li>
               <span>04</span>
-              <div><strong>RRF dan graph expansion</strong><p>Hasil digabung dengan Reciprocal Rank Fusion, lalu diperluas satu hop bila perlu.</p></div>
+              <div><strong>RRF</strong><p>Hasil vector dan graph digabung dengan Reciprocal Rank Fusion.</p></div>
             </li>
             <li>
               <span>05</span>
@@ -284,10 +284,9 @@ Description: When you Stun or Recall an enemy, I strike it.</code></pre>
 
           <div class="docs-note">
             <strong>Kondisi repo.</strong>
-            <code>hybrid_search()</code> telah menggabungkan graph dan vector
-            dengan RRF, lalu melakukan graph expansion. Endpoint
-            <code>/query</code> memakai hasil hybrid dan menyusun jawaban dengan
-            sitasi <code>cardCode</code>. LLM bersifat opsional.
+            Endpoint <code>/query</code> memakai retriever evaluasi v0.5: vector,
+            graph, atau hybrid RRF. Generation memakai canonical context dan
+            menyusun jawaban dengan sitasi <code>cardCode</code>. LLM bersifat opsional.
           </div>
         </section>
 

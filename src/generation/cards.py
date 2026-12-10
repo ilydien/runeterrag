@@ -33,6 +33,24 @@ def _cards() -> list[dict[str, Any]]:
     return rows
 
 
+def load_cards() -> list[dict[str, Any]]:
+    """Semua kartu processed; dipakai retriever evaluated untuk hydration."""
+    return list(_cards())
+
+
+@lru_cache(maxsize=1)
+def cards_by_code() -> dict[str, dict[str, Any]]:
+    return {
+        str(card["cardCode"]): card
+        for card in _cards()
+        if card.get("cardCode")
+    }
+
+
+def card_by_code(code: str) -> dict[str, Any] | None:
+    return cards_by_code().get(str(code))
+
+
 def _target_name(query: str) -> str:
     text = query.strip().strip(" ?!.,;:")
     text = _PREFIX_RE.sub("", text)

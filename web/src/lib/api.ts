@@ -115,13 +115,7 @@ export interface ApiQueryCard {
 
 import type { AnswerBlock } from './archive-engine';
 
-export type RetrievalMode =
-  | 'vector'
-  | 'graph'
-  | 'hybrid'
-  | 'hybrid_expand'
-  | 'semantic_first'
-  | 'hybrid_weighted';
+export type RetrievalMode = 'vector' | 'graph' | 'hybrid';
 
 export interface ApiQueryResponse {
   query: string;
@@ -140,6 +134,11 @@ export interface ApiQueryResponse {
   llm_used: boolean;
   answer_type: string;
   retrieval_mode?: RetrievalMode;
+  response_status?: 'normal' | 'refusal' | 'fallback';
+  context_count?: number;
+  context_hash?: string;
+  retrieval_meta?: Record<string, unknown>;
+  generation_model?: string;
 }
 
 export function queryApi(

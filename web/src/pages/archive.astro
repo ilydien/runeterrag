@@ -58,9 +58,6 @@ import '../styles/workspace.css';
     vector: 'Vector',
     graph: 'Graph',
     hybrid: 'Hybrid',
-    hybrid_expand: 'Hybrid + Expansion',
-    semantic_first: 'Semantic First',
-    hybrid_weighted: 'Hybrid Weighted',
   };
 
   let busy = false;
@@ -221,6 +218,9 @@ import '../styles/workspace.css';
     const sourceNote = answer.source === 'local'
       ? `<p class="chat-source-note">Jawaban ini memakai katalog lokal karena API tidak tersedia.</p>`
       : '';
+    const statusNote = answer.responseStatus && answer.responseStatus !== 'normal'
+      ? `<p class="chat-source-note">Generation status: ${escapeHtml(answer.responseStatus)} · mode: ${escapeHtml(answer.retrievalMode || 'hybrid')}</p>`
+      : '';
 
     return `
       <div class="chat-answer-head">
@@ -229,6 +229,7 @@ import '../styles/workspace.css';
       </div>
       <h3>${escapeHtml(answer.title)}</h3>
       ${sourceNote}
+      ${statusNote}
       ${body}
       ${bars}
       ${cards}
@@ -284,6 +285,7 @@ import '../styles/workspace.css';
           blocks: response.answer_blocks,
           source: 'api',
           retrievalMode: response.retrieval_mode,
+          responseStatus: response.response_status,
           cards,
           total: cards.length,
           query,
