@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import time
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any
 
@@ -98,15 +99,23 @@ class EvaluatedRetriever:
         codes = [code for code in (card_code(row) for row in rows) if code]
         return codes[: self.pool]
 
+    def _timed_vector_candidates(self, text: str) -> tuple[list[str], float]:
+        started = time.perf_counter()
+        codes = self.vector_candidates(text)
+        return codes, round((time.perf_counter() - started) * 1000, 3)
+
     def run(
         self, query: str | dict[str, Any]
     ) -> tuple[dict[str, list[str]], dict[str, float], dict[str, Any]]:
         text = str(query["query"]) if isinstance(query, dict) else str(query)
-        graph, graph_meta = self.graph_candidates(text)
-
-        started = time.perf_counter()
-        vector = self.vector_candidates(text)
-        vector_ms = round((time.perf_counter() - started) * 1000, 3)
+        # Graph memanggil text-to-Cypher, vector memanggil Qdrant/embedding.
+        # Keduanya independen; jalankan paralel agar hybrid tidak menunggu
+        # graph selesai sebelum mulai vector.
+        with ThreadPoolExecutor(max_workers=2, thread_name_prefix="retrieval") as pool:
+            graph_future = pool.submit(self.graph_candidates, text)
+            vector_future = pool.submit(self._timed_vector_candidates, text)
+            graph, graph_meta = graph_future.result()
+            vector, vector_ms = vector_future.result()
 
         started = time.perf_counter()
         hybrid = rrf_fuse([graph, vector], k=self.rrf_k)[: self.top_k]
@@ -117,12 +126,12 @@ class EvaluatedRetriever:
             "graph": graph[: self.top_k],
             "hybrid": hybrid,
         }
+        graph_ms = float(graph_meta["elapsed_ms"])
         latency = {
             "vector": vector_ms,
-            "graph": float(graph_meta["elapsed_ms"]),
-            "hybrid": round(
-                float(graph_meta["elapsed_ms"]) + vector_ms + fusion_ms, 3
-            ),
+            "graph": graph_ms,
+            # Paralel: waktu hybrid adalah yang paling lambat + fusion.
+            "hybrid": round(max(graph_ms, vector_ms) + fusion_ms, 3),
         }
         return ranked, latency, graph_meta
 
