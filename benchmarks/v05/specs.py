@@ -84,10 +84,10 @@ SEMANTIC_SPECS: tuple[SemanticSpec, ...] = (
     SemanticSpec(
         "SEM03", "PAIR03",
         "Kartu apa yang membantu menambah kartu di tangan dengan mengambilnya dari deck?",
-        "Efek draw dari deck sendiri, baik langsung maupun bersyarat.",
-        "Nab, create, manifest, dan recall.",
+        "Efek draw dianggap mengambil kartu dari deck sendiri meskipun teks tidak menyebut deck secara eksplisit, selama tidak ada indikasi mengambil dari deck lawan. Nab tetap dikecualikan.",
+        "Nab, create, manifest, recall, dan efek yang mengambil kartu dari deck lawan.",
         ("Draw", "Nab"),
-        ("Draw tidak memiliki definisi resmi; dihitung hanya bila teks menyatakan Draw dari deck sendiri.",),
+        ("Draw tidak memiliki definisi resmi; selama tidak ada indikasi deck lawan, Draw dianggap dari deck sendiri. Nab dikecualikan.",),
         ("nab",),
         _split(3),
     ),

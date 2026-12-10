@@ -80,6 +80,7 @@ def semantic_record(
             "mechanics": context["mechanics"],
             "operational_limits": context["operational_limits"],
             "model": result.get("model"),
+            "temperature": result.get("temperature"),
             "prompt_version": result.get("prompt_version"),
             "batch_size": result.get("batch_size"),
             "assessed_cards": result.get("assessed_cards"),
@@ -286,6 +287,16 @@ def validate_v05(
             )
         if positive is not None and negative is not None and assessed != positive + negative:
             errors.append(f"{semantic['query_id']}: positive+negative != assessed_cards")
+        corrections = annotation.get("corrections")
+        if corrections:
+            if corrections.get("positive_after") != len(semantic.get("silver_labels") or []):
+                errors.append(f"{semantic['query_id']}: positive_after tidak cocok")
+            if (
+                corrections.get("negative_after") is not None
+                and assessed is not None
+                and corrections["positive_after"] + corrections["negative_after"] != assessed
+            ):
+                errors.append(f"{semantic['query_id']}: positive_after+negative_after != assessed_cards")
         if not semantic.get("silver_labels"):
             errors.append(f"{semantic['query_id']}: tidak ada label positif")
         for item in semantic.get("silver_labels") or []:

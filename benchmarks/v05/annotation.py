@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import random
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -270,11 +271,6 @@ def annotate_batch(
 ) -> dict[str, Any]:
     from benchmarks.v05.context import negative_audit_indices
 
-    key = content_key(spec, cards, model=client.model, prompt_version=prompt_version)
-    cached = checkpoint.load(spec.spec_id, key)
-    if cached is not None:
-        return {**cached, "cached": True}
-
     audit_indices = negative_audit_indices(cards, spec)
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -283,6 +279,23 @@ def annotate_batch(
             "content": build_user_message(spec, cards, batch_index=batch_index),
         },
     ]
+    card_codes = [str(card.get("cardCode") or "") for card in cards]
+    key = content_key(
+        messages,
+        model=client.model,
+        temperature=client.temperature,
+    )
+    cached = checkpoint.load(
+        spec.spec_id,
+        key,
+        card_codes=card_codes,
+        negative_audit_indices=set(audit_indices),
+        model=client.model,
+        temperature=client.temperature,
+    )
+    if cached is not None:
+        return {**cached, "cached": True}
+
     judgments = client.chat_json(
         messages,
         lambda payload: validate_response(payload, len(cards), set(audit_indices)),
@@ -294,10 +307,11 @@ def annotate_batch(
         "contract": ANNOTATION_CONTRACT,
         "prompt_version": prompt_version,
         "model": client.model,
+        "temperature": float(client.temperature),
         "spec_id": spec.spec_id,
         "pair_id": spec.pair_id,
         "batch_index": batch_index,
-        "card_codes": [str(card.get("cardCode") or "") for card in cards],
+        "card_codes": card_codes,
         "negative_audit_indices": audit_indices,
         "judgments": judgments,
     }
@@ -418,6 +432,9 @@ def annotate_semantic(
             "cached_batches": cached_batches,
             "batch_size": batch_size,
             "negative_audit_size": audit_size,
+            "model": client.model,
+            "temperature": float(client.temperature),
+            "prompt_version": prompt_version,
         }
     return assembled
 
@@ -427,38 +444,110 @@ def run_pilot(
     corpus: Any,
     client: LLMClient,
     *,
-    checkpoint: BatchCheckpoint,
+    root: Path | str,
     batch_sizes: tuple[int, ...] = (70, 100, 140),
     max_workers: int = MAX_WORKERS,
-    audit_path: Path | str | None = None,
-    pilot_cards: int = 1000,
-) -> list[dict[str, Any]]:
+    pilot_cards: int = 420,
+    seed: int = 13,
+    prompt_version: str = PROMPT_VERSION,
+) -> dict[str, Any]:
+    """Pilot dengan sampel kartu identik untuk setiap ukuran batch.
+
+    Checkpoint dan audit dipisah per ukuran batch dan dari full annotation.
+    Pemilihan batch size tidak dilakukan otomatis; hasilnya untuk review manusia.
+    """
+    cards = list(corpus.cards)
+    rng = random.Random(seed)
+    sample = rng.sample(cards, min(max(1, int(pilot_cards)), len(cards)))
+    sample.sort(key=lambda card: str(card.get("cardCode") or ""))
+
     class _PilotCorpus:
         pass
 
     pilot = _PilotCorpus()
-    pilot.cards = list(corpus.cards)[: max(1, int(pilot_cards))]
-    rows: list[dict[str, Any]] = []
+    pilot.cards = sample
+    root_path = Path(root)
+    by_code = {str(card.get("cardCode") or ""): card for card in sample}
+    judgments_by_size: dict[int, dict[tuple[str, str], dict[str, Any]]] = {}
+    configs: list[dict[str, Any]] = []
+
     for batch_size in batch_sizes:
+        checkpoint_dir = root_path / "checkpoints" / f"b{batch_size}"
+        audit_dir = root_path / "audit" / f"b{batch_size}"
+        audit_path = audit_dir / "batches.jsonl"
         started = time.perf_counter()
         result = annotate_semantic(
             specs,
             pilot,
             client,
-            checkpoint=checkpoint,
+            checkpoint=BatchCheckpoint(checkpoint_dir),
             batch_size=batch_size,
             max_workers=max_workers,
             audit_path=audit_path,
+            prompt_version=prompt_version,
         )
         elapsed = time.perf_counter() - started
-        rows.append(
+        requests = sum(item["batches"] - item["cached_batches"] for item in result.values())
+        positive = sum(item["positive"] for item in result.values())
+        cached = sum(item["cached_batches"] for item in result.values())
+        configs.append(
             {
                 "batch_size": batch_size,
                 "specs": len(result),
                 "cards": sum(item["assessed_cards"] for item in result.values()),
-                "positive": sum(item["positive"] for item in result.values()),
-                "cached_batches": sum(item["cached_batches"] for item in result.values()),
+                "requests": requests,
+                "positive": positive,
+                "cached_batches": cached,
                 "elapsed_seconds": round(elapsed, 3),
+                "checkpoint_dir": str(checkpoint_dir),
+                "audit_dir": str(audit_dir),
             }
         )
-    return rows
+        rows: dict[tuple[str, str], dict[str, Any]] = {}
+        for spec in specs:
+            path = audit_dir / f"{spec.spec_id}_judgments.jsonl"
+            if not path.exists():
+                continue
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                key = (spec.spec_id, str(row.get("card_code") or ""))
+                rows[key] = {"r": int(row.get("r") or 0), "reason": row.get("reason") or ""}
+        judgments_by_size[int(batch_size)] = rows
+
+    keys = sorted({key for rows in judgments_by_size.values() for key in rows})
+    comparison: list[dict[str, Any]] = []
+    disagreements: list[dict[str, Any]] = []
+    sizes = [int(size) for size in batch_sizes]
+    for query_id, code in keys:
+        values = {
+            str(size): judgments_by_size.get(size, {}).get(
+                (query_id, code), {"r": None, "reason": ""}
+            )
+            for size in sizes
+        }
+        card = by_code.get(code, {})
+        row = {
+            "query_id": query_id,
+            "card_code": code,
+            "name": card.get("name"),
+            "text": card.get("descriptionRaw") or "",
+            "level_up": card.get("levelupDescriptionRaw") or "",
+            "judgments": values,
+        }
+        comparison.append(row)
+        relevance = {value["r"] for value in values.values()}
+        if len(relevance) > 1:
+            disagreements.append(row)
+
+    return {
+        "seed": seed,
+        "pilot_cards": len(sample),
+        "batch_sizes": sizes,
+        "configs": configs,
+        "comparison": comparison,
+        "disagreements": disagreements,
+        "changed_cards": len(disagreements),
+        "compared_cards": len(comparison),
+    }

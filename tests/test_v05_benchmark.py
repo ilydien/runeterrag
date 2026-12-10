@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import dataclasses
 import json
 from pathlib import Path
 
@@ -26,8 +25,9 @@ from benchmarks.v05.build import (
     semantic_record,
     validate_v05,
 )
-from benchmarks.v05.cache import BatchCheckpoint, content_key
+from benchmarks.v05.cache import ANNOTATION_CONTRACT, BatchCheckpoint, content_key
 from benchmarks.v05.context import negative_audit_indices
+from benchmarks.v05.verify import apply_corrections, review_queue
 from benchmarks.v05.specs import (
     MIXED_CONSTRAINTS,
     SEMANTIC_SPECS,
@@ -301,29 +301,123 @@ def test_negative_audit_requires_reason_only_when_designated():
     assert rows[0]["reason"] == ""
 
 
-def test_cache_key_changes_when_criteria_change():
-    spec = SEMANTIC_SPECS[0]
-    cards = [{"cardCode": "A", "name": "A", "descriptionRaw": "x"}]
-    base = content_key(spec, cards, model="m", prompt_version="p")
-    changed = dataclasses.replace(spec, inclusion=spec.inclusion + " tambahan")
-    assert content_key(changed, cards, model="m", prompt_version="p") != base
-    assert content_key(spec, cards, model="m2", prompt_version="p") != base
-    assert content_key(spec, cards, model="m", prompt_version="p2") != base
+def test_cache_key_uses_actual_messages_model_and_temperature():
+    messages = [
+        {"role": "system", "content": "system"},
+        {"role": "user", "content": "user"},
+    ]
+    base = content_key(messages, model="m", temperature=0.0)
+    assert content_key(
+        [dict(message) for message in messages], model="m", temperature=0.0
+    ) == base
+    assert content_key(messages, model="m2", temperature=0.0) != base
+    assert content_key(messages, model="m", temperature=0.2) != base
+    changed = [
+        {"role": "system", "content": "system"},
+        {"role": "user", "content": "user changed"},
+    ]
+    assert content_key(changed, model="m", temperature=0.0) != base
 
 
-def test_checkpoint_rejects_contract_mismatch(tmp_path):
+def _payload(key, codes, judgments, *, contract=ANNOTATION_CONTRACT):
+    return {
+        "key": key,
+        "contract": contract,
+        "spec_id": "SEM01",
+        "model": "m",
+        "temperature": 0.0,
+        "card_codes": codes,
+        "judgments": judgments,
+    }
+
+
+def test_checkpoint_validation_rejects_bad_payloads(tmp_path):
     checkpoint = BatchCheckpoint(tmp_path)
-    key = "abc"
-    checkpoint.save(
+    key = "k"
+    codes = ["A", "B"]
+    valid = [
+        {"i": 0, "r": 1, "reason": "ok"},
+        {"i": 1, "r": 0, "reason": "excluded"},
+    ]
+    checkpoint.save("SEM01", key, _payload(key, codes, valid))
+    loaded = checkpoint.load(
         "SEM01",
         key,
-        {"key": key, "contract": "lain", "spec_id": "SEM01", "judgments": []},
+        card_codes=codes,
+        negative_audit_indices={1},
+        model="m",
+        temperature=0.0,
     )
-    assert checkpoint.load("SEM01", key) is None
+    assert loaded is not None
+
+    cases = [
+        [{"i": 0, "r": 1, "reason": "ok"}],
+        [{"i": 0, "r": 1, "reason": "ok"}, {"i": 1, "r": 2, "reason": "x"}],
+        [{"i": 0, "r": 1}, {"i": 1, "r": 0, "reason": "x"}],
+        [{"i": 0, "r": 1, "reason": "ok"}, {"i": 1, "r": 0}],
+    ]
+    for judgments in cases:
+        checkpoint.save("SEM01", key, _payload(key, codes, judgments))
+        assert (
+            checkpoint.load(
+                "SEM01",
+                key,
+                card_codes=codes,
+                negative_audit_indices={1},
+                model="m",
+                temperature=0.0,
+            )
+            is None
+        )
+
+    checkpoint.save("SEM01", key, _payload(key, codes, valid))
+    assert (
+        checkpoint.load(
+            "SEM01",
+            key,
+            card_codes=["A", "C"],
+            negative_audit_indices={1},
+            model="m",
+            temperature=0.0,
+        )
+        is None
+    )
+
+
+def test_checkpoint_rejects_contract_or_model_mismatch(tmp_path):
+    checkpoint = BatchCheckpoint(tmp_path)
+    key = "abc"
+    codes = ["A"]
+    judgments = [{"i": 0, "r": 0, "reason": ""}]
+    checkpoint.save("SEM01", key, _payload(key, codes, judgments, contract="lain"))
+    assert (
+        checkpoint.load(
+            "SEM01",
+            key,
+            card_codes=codes,
+            negative_audit_indices=set(),
+            model="m",
+            temperature=0.0,
+        )
+        is None
+    )
+    checkpoint.save("SEM01", key, _payload(key, codes, judgments))
+    assert (
+        checkpoint.load(
+            "SEM01",
+            key,
+            card_codes=codes,
+            negative_audit_indices=set(),
+            model="m2",
+            temperature=0.0,
+        )
+        is None
+    )
 
 
 class FakeClient:
     model = "mock-model"
+    temperature = 0.0
 
     def __init__(self, payload):
         self.payload = payload
@@ -378,6 +472,7 @@ def test_annotate_semantic_maps_indices_to_card_codes(tmp_path):
 
     class Client:
         model = "mock"
+        temperature = 0.0
 
         def chat_json(self, messages, validate, *, stage, max_tokens=8000):
             n = len(json.loads(messages[1]["content"].split("\n\n")[-1])["cards"])
@@ -398,11 +493,17 @@ def test_annotate_semantic_maps_indices_to_card_codes(tmp_path):
         audit_path=None,
     )
     assert result[spec.spec_id]["assessed_cards"] == 5
+    assert result[spec.spec_id]["model"] == "mock"
+    assert result[spec.spec_id]["temperature"] == 0.0
+    assert result[spec.spec_id]["prompt_version"]
     assert [item["card_code"] for item in result[spec.spec_id]["labels"]] == [
         "C0",
         "C2",
         "C4",
     ]
+    metadata = semantic_record(spec, result[spec.spec_id])["annotation"]
+    assert metadata["model"] == "mock"
+    assert metadata["prompt_version"] == result[spec.spec_id]["prompt_version"]
 
 
 def test_annotate_semantic_writes_full_audit(tmp_path):
@@ -411,6 +512,7 @@ def test_annotate_semantic_writes_full_audit(tmp_path):
 
     class Client:
         model = "mock"
+        temperature = 0.0
 
         def chat_json(self, messages, validate, *, stage, max_tokens=8000):
             n = len(json.loads(messages[1]["content"].split("\n\n")[-1])["cards"])
@@ -444,35 +546,130 @@ def test_annotate_semantic_writes_full_audit(tmp_path):
     assert {row["r"] for row in rows} == {0, 1}
 
 
-def test_pilot_uses_bounded_corpus(tmp_path):
+def test_pilot_uses_same_bounded_sample_and_separate_artifacts(tmp_path):
     spec = SEMANTIC_SPECS[0]
-    cards = [{"cardCode": f"C{i}", "descriptionRaw": ""} for i in range(5)]
+    cards = [{"cardCode": f"C{i:02d}", "descriptionRaw": ""} for i in range(10)]
 
     class Client:
         model = "mock"
+        temperature = 0.0
 
         def chat_json(self, messages, validate, *, stage, max_tokens=8000):
-            n = len(json.loads(messages[1]["content"].split("\n\n")[-1])["cards"])
-            return validate(
-                {
-                    "judgments": [
-                        {"i": i, "r": 1 if i == 0 else 0, **({"reason": "x"} if i == 0 else {})}
-                        for i in range(n)
-                    ]
-                }
-            )
+            payload = json.loads(messages[1]["content"].split("\n\n")[-1])
+            judgments = []
+            for card in payload["cards"]:
+                positive = card["card_code"].endswith("0")
+                judgments.append(
+                    {
+                        "i": card["i"],
+                        "r": 1 if positive else 0,
+                        **({"reason": "ends with zero"} if positive else {}),
+                    }
+                )
+            return validate({"judgments": judgments})
 
-    rows = run_pilot(
+    result = run_pilot(
         [spec],
         _small_corpus(cards),
         Client(),
-        checkpoint=BatchCheckpoint(tmp_path),
-        batch_sizes=(2,),
-        pilot_cards=3,
-        audit_path=None,
+        root=tmp_path,
+        batch_sizes=(2, 3),
+        pilot_cards=4,
+        seed=7,
     )
-    assert rows[0]["cards"] == 3
-    assert rows[0]["batch_size"] == 2
+    assert result["pilot_cards"] == 4
+    assert len(result["configs"]) == 2
+    assert [row["batch_size"] for row in result["configs"]] == [2, 3]
+    assert all(row["cards"] == 4 for row in result["configs"])
+    assert all(row["requests"] > 0 for row in result["configs"])
+    assert result["compared_cards"] == 4
+    assert result["changed_cards"] == 0
+    cached = run_pilot(
+        [spec],
+        _small_corpus(cards),
+        Client(),
+        root=tmp_path,
+        batch_sizes=(2, 3),
+        pilot_cards=4,
+        seed=7,
+    )
+    assert all(row["requests"] == 0 for row in cached["configs"])
+    assert (tmp_path / "checkpoints" / "b2").exists()
+    assert (tmp_path / "checkpoints" / "b3").exists()
+    assert (tmp_path / "audit" / "b2").exists()
+    assert (tmp_path / "audit" / "b3").exists()
+
+
+def test_sem03_accepts_implicit_own_deck_draw():
+    spec = SEMANTIC_SPECS[2]
+    assert "tidak menyebut deck" in spec.inclusion.lower()
+    assert "Nab" in spec.exclusion
+
+
+def test_review_queue_prioritizes_audit_negative_and_includes_card_details(corpus, tmp_path):
+    record = {
+        "query_id": "SEM01",
+        "pair_id": "PAIR01",
+        "query": SEMANTIC_SPECS[0].query,
+        "category": "semantic",
+        "annotation": {
+            "inclusion_criteria": SEMANTIC_SPECS[0].inclusion,
+            "exclusion_criteria": SEMANTIC_SPECS[0].exclusion,
+            "positive": 5,
+            "negative": 5,
+        },
+        "silver_labels": [],
+        "verification": {"status": "unverified"},
+    }
+    positives = ["01FR001", "01FR011", "01FR030", "01FR042", "01FR055"]
+    negatives_cue = ["01NX046"]
+    negatives_other = ["01DE032", "01IO022", "01PZ026", "02BW056"]
+    rows = [
+        {"card_code": code, "r": 1, "reason": "Frostbite."} for code in positives
+    ] + [
+        {"card_code": code, "r": 0, "reason": "Stun is excluded."}
+        for code in negatives_cue
+    ] + [
+        {"card_code": code, "r": 0, "reason": ""} for code in negatives_other
+    ]
+    (tmp_path / "SEM01_judgments.jsonl").write_text(
+        "\n".join(json.dumps(row) for row in rows) + "\n"
+    )
+    queue = review_queue([record], corpus, audit_dir=tmp_path)
+    assert len(queue) == 1
+    item = queue[0]
+    assert len(item["sample_positive"]) == 3
+    assert len(item["sample_negative"]) == 3
+    assert item["sample_negative"][0]["card_code"] == "01NX046"
+    assert item["sample_negative"][0]["audit_cue"] is True
+    assert item["sample_negative"][0]["reason"] == "Stun is excluded."
+    assert item["sample_positive"][0]["text"]
+    assert item["inclusion_criteria"] == SEMANTIC_SPECS[0].inclusion
+
+
+def test_corrections_keep_original_stats_and_add_after_counts():
+    record = {
+        "query_id": "SEM01",
+        "silver_labels": [
+            label("A", method="llm_annotation", evidence={"reason": "a"}),
+            label("B", method="llm_annotation", evidence={"reason": "b"}),
+        ],
+        "annotation": {"assessed_cards": 2512, "positive": 2, "negative": 2510},
+        "verification": {"status": "unverified"},
+    }
+    corrected = apply_corrections([record], {"SEM01": {"add": ["C"], "remove": ["A"]}})
+    result = corrected[0]
+    assert [item["card_code"] for item in result["silver_labels"]] == ["B", "C"]
+    assert result["annotation"]["positive"] == 2
+    assert result["annotation"]["negative"] == 2510
+    assert result["annotation"]["corrections"] == {
+        "added": 1,
+        "removed": 1,
+        "reviewed": 2,
+        "positive_after": 2,
+        "negative_after": 2510,
+    }
+    assert result["verification"]["status"] == "partial"
 
 
 def test_audit_indices_are_deterministic():

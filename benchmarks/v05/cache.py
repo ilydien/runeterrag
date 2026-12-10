@@ -8,51 +8,60 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from benchmarks.v05.mechanics import mechanics_context
-from benchmarks.v05.specs import SemanticSpec
-
 ANNOTATION_CONTRACT = "v05-index-json-1"
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CHECKPOINT_ROOT = ROOT / "benchmarks" / "runs" / "v05" / "checkpoints"
 DEFAULT_AUDIT_PATH = ROOT / "benchmarks" / "runs" / "v05" / "audit" / "semantic_judgments.jsonl"
+DEFAULT_PILOT_ROOT = ROOT / "benchmarks" / "runs" / "v05" / "pilot"
 
 
 def content_key(
-    spec: SemanticSpec,
-    cards: list[dict[str, Any]],
+    messages: list[dict[str, str]],
     *,
     model: str,
-    prompt_version: str,
+    temperature: float,
+    contract: str = ANNOTATION_CONTRACT,
 ) -> str:
-    """Hash yang berubah bila kriteria, konteks, kartu, model, atau kontrak berubah."""
+    """Hash dari pesan aktual, model, temperature, dan kontrak anotasi."""
     payload = {
-        "contract": ANNOTATION_CONTRACT,
-        "prompt_version": prompt_version,
+        "contract": contract,
         "model": model,
-        "spec": {
-            "spec_id": spec.spec_id,
-            "query": spec.query,
-            "inclusion": spec.inclusion,
-            "exclusion": spec.exclusion,
-            "mechanics": mechanics_context(spec.mechanics),
-            "operational_limits": list(spec.operational_limits),
-        },
-        "cards": [
-            {
-                "card_code": card.get("cardCode"),
-                "name": card.get("name"),
-                "type": card.get("type"),
-                "cost": card.get("cost"),
-                "regions": card.get("regions") or [],
-                "keywords": card.get("keywords") or [],
-                "text": card.get("descriptionRaw") or "",
-                "level_up": card.get("levelupDescriptionRaw") or "",
-            }
-            for card in cards
-        ],
+        "temperature": float(temperature),
+        "messages": messages,
     }
     canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:32]
+
+
+def valid_judgments(
+    rows: Any,
+    *,
+    n_cards: int,
+    negative_audit_indices: set[int],
+) -> bool:
+    if not isinstance(rows, list) or len(rows) != n_cards:
+        return False
+    seen: set[int] = set()
+    for row in rows:
+        if not isinstance(row, dict):
+            return False
+        index = row.get("i")
+        relevance = row.get("r")
+        if not isinstance(index, int) or isinstance(index, bool):
+            return False
+        if index < 0 or index >= n_cards or index in seen:
+            return False
+        if not isinstance(relevance, int) or isinstance(relevance, bool):
+            return False
+        if relevance not in (0, 1):
+            return False
+        reason = str(row.get("reason") or "").strip()
+        if relevance == 1 and not reason:
+            return False
+        if relevance == 0 and index in negative_audit_indices and not reason:
+            return False
+        seen.add(index)
+    return len(seen) == n_cards
 
 
 class BatchCheckpoint:
@@ -63,19 +72,43 @@ class BatchCheckpoint:
     def path(self, spec_id: str, key: str) -> Path:
         return self.root / "semantic" / spec_id / f"{key}.json"
 
-    def load(self, spec_id: str, key: str) -> dict[str, Any] | None:
+    def load(
+        self,
+        spec_id: str,
+        key: str,
+        *,
+        card_codes: list[str],
+        negative_audit_indices: set[int],
+        model: str,
+        temperature: float,
+    ) -> dict[str, Any] | None:
         path = self.path(spec_id, key)
         if not path.exists():
             return None
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-        except Exception:  # noqa: BLE001 - checkpoint rusak dianggap belum ada
+        except Exception:  # noqa: BLE001 - checkpoint rusak dianggap cache miss
             return None
         if data.get("key") != key:
             return None
         if data.get("contract") != ANNOTATION_CONTRACT:
             return None
         if data.get("spec_id") != spec_id:
+            return None
+        if data.get("model") != model:
+            return None
+        try:
+            if float(data.get("temperature")) != float(temperature):
+                return None
+        except (TypeError, ValueError):
+            return None
+        if list(data.get("card_codes") or []) != list(card_codes):
+            return None
+        if not valid_judgments(
+            data.get("judgments"),
+            n_cards=len(card_codes),
+            negative_audit_indices=negative_audit_indices,
+        ):
             return None
         return data
 
