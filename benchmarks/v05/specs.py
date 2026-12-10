@@ -134,10 +134,10 @@ SEMANTIC_SPECS: tuple[SemanticSpec, ...] = (
     SemanticSpec(
         "SEM08", "PAIR08",
         "Kartu apa yang bisa menyingkirkan unit lawan tanpa bergantung pada damage?",
-        "Efek Kill atau Obliterate yang secara eksplisit menargetkan unit musuh.",
-        "Damage, Recall, Stun, Capture, dan efek yang hanya berpotensi membunuh lewat damage.",
+        "Efek Kill atau Obliterate yang dapat secara langsung menyingkirkan unit lawan tanpa bergantung pada damage. Efek dengan target umum seperti \"a unit\" atau \"a unit or landmark\" tetap relevan apabila dapat menargetkan unit lawan.",
+        "Efek yang hanya menargetkan unit sekutu, damage yang berpotensi membunuh, Capture, Recall, dan Stun.",
         ("Kill", "Obliterate"),
-        ("Kill tidak memiliki definisi resmi; dihitung hanya bila teks memakai kata Kill terhadap unit musuh. Efek damage tidak termasuk.",),
+        ("Target tidak harus secara eksklusif merupakan unit lawan. Efek Kill atau Obliterate dengan target umum dapat memenuhi kriteria selama unit lawan merupakan target yang valid.",),
         ("deal ", "strike", "capture", "recall"),
         _split(8),
     ),

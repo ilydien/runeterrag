@@ -24,6 +24,7 @@ from src.common import config
 
 PROMPT_VERSION = "v05-annotation-1"
 MAX_WORKERS = 16
+FULL_ANNOTATION_BATCH_SIZE = 140
 PILOT_SPEC_IDS = ("SEM01", "SEM02", "SEM08")
 
 SYSTEM_PROMPT = """You are a relevance assessor for the RuneTerraG card retrieval benchmark.
@@ -439,6 +440,20 @@ def annotate_semantic(
     return assembled
 
 
+def pilot_sample(
+    corpus: Any,
+    *,
+    pilot_cards: int = 420,
+    seed: int = 13,
+) -> list[dict[str, Any]]:
+    """Sampel pilot deterministik, sama untuk setiap ukuran batch."""
+    cards = list(corpus.cards)
+    rng = random.Random(seed)
+    sample = rng.sample(cards, min(max(1, int(pilot_cards)), len(cards)))
+    sample.sort(key=lambda card: str(card.get("cardCode") or ""))
+    return sample
+
+
 def run_pilot(
     specs: list[SemanticSpec] | tuple[SemanticSpec, ...],
     corpus: Any,
@@ -456,10 +471,7 @@ def run_pilot(
     Checkpoint dan audit dipisah per ukuran batch dan dari full annotation.
     Pemilihan batch size tidak dilakukan otomatis; hasilnya untuk review manusia.
     """
-    cards = list(corpus.cards)
-    rng = random.Random(seed)
-    sample = rng.sample(cards, min(max(1, int(pilot_cards)), len(cards)))
-    sample.sort(key=lambda card: str(card.get("cardCode") or ""))
+    sample = pilot_sample(corpus, pilot_cards=pilot_cards, seed=seed)
 
     class _PilotCorpus:
         pass
@@ -544,6 +556,7 @@ def run_pilot(
     return {
         "seed": seed,
         "pilot_cards": len(sample),
+        "sample_card_codes": [str(card.get("cardCode") or "") for card in sample],
         "batch_sizes": sizes,
         "configs": configs,
         "comparison": comparison,

@@ -10,7 +10,9 @@ from benchmarks.v04.schema import label
 from benchmarks.v05.annotation import (
     MissingJudgmentsError,
     annotate_batch,
+    FULL_ANNOTATION_BATCH_SIZE,
     annotate_semantic,
+    pilot_sample,
     run_pilot,
     validate_response,
 )
@@ -598,6 +600,73 @@ def test_pilot_uses_same_bounded_sample_and_separate_artifacts(tmp_path):
     assert (tmp_path / "checkpoints" / "b3").exists()
     assert (tmp_path / "audit" / "b2").exists()
     assert (tmp_path / "audit" / "b3").exists()
+
+
+def test_full_annotation_batch_size_is_140():
+    assert FULL_ANNOTATION_BATCH_SIZE == 140
+
+
+def test_sem08_allows_general_targets():
+    spec = SEMANTIC_SPECS[7]
+    assert "a unit or landmark" in spec.inclusion
+    assert "Target tidak harus secara eksklusif" in spec.operational_limits[0]
+    assert "Capture" in spec.exclusion
+
+
+def test_sem08_card_code_is_not_hardcoded():
+    for path in Path("benchmarks/v05").glob("*.py"):
+        assert "06MT034" not in path.read_text(encoding="utf-8")
+
+
+def test_pilot_sample_is_deterministic(corpus):
+    first = pilot_sample(corpus, pilot_cards=420, seed=13)
+    second = pilot_sample(corpus, pilot_cards=420, seed=13)
+    other = pilot_sample(corpus, pilot_cards=420, seed=14)
+    assert len(first) == 420
+    assert [card["cardCode"] for card in first] == [
+        card["cardCode"] for card in second
+    ]
+    assert [card["cardCode"] for card in first] != [
+        card["cardCode"] for card in other
+    ]
+
+
+def test_targeted_sem08_pilot_uses_same_sample_and_separate_artifacts(corpus, tmp_path):
+    class Client:
+        model = "mock"
+        temperature = 0.0
+
+        def chat_json(self, messages, validate, *, stage, max_tokens=8000):
+            payload = json.loads(messages[1]["content"].split("\n\n")[-1])
+            audit = set(payload["negative_audit_candidate_indices"])
+            judgments = []
+            for card in payload["cards"]:
+                judgments.append(
+                    {
+                        "i": card["i"],
+                        "r": 0,
+                        **({"reason": "negative audit"} if card["i"] in audit else {}),
+                    }
+                )
+            return validate({"judgments": judgments})
+
+    result = run_pilot(
+        [SEMANTIC_SPECS[7]],
+        corpus,
+        Client(),
+        root=tmp_path / "pilot_sem08",
+        batch_sizes=(140,),
+        pilot_cards=420,
+        seed=13,
+    )
+    assert result["pilot_cards"] == 420
+    assert result["sample_card_codes"] == [
+        card["cardCode"] for card in pilot_sample(corpus, pilot_cards=420, seed=13)
+    ]
+    assert result["configs"][0]["requests"] == 3
+    assert result["configs"][0]["cards"] == 420
+    assert (tmp_path / "pilot_sem08" / "audit" / "b140" / "SEM08_judgments.jsonl").exists()
+    assert not (tmp_path / "pilot_sem08" / "audit" / "b140" / "SEM01_judgments.jsonl").exists()
 
 
 def test_sem03_accepts_implicit_own_deck_draw():
