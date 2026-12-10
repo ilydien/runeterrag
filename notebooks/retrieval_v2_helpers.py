@@ -762,6 +762,9 @@ def save_figure(fig: plt.Figure, figures_dir: Path | str, name: str) -> dict[str
     svg = target / f"{name}.svg"
     fig.savefig(png, dpi=200, bbox_inches="tight")
     fig.savefig(svg, bbox_inches="tight")
+    # In Jupyter the inline backend displays the figure; savefig alone does not.
+    if "agg" not in plt.get_backend().lower():
+        plt.show()
     return {"png": png, "svg": svg}
 
 
