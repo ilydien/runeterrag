@@ -64,6 +64,24 @@ API_LLM_SESSION_ID = os.getenv(
 # Provider graph: regex atau llm.
 CYPHER_PROVIDER = os.getenv("CYPHER_PROVIDER", "regex").strip().lower()
 
+# RAGAS judge dan embedding. API sama; model judge sengaja berbeda.
+JUDGE_LLM_API_KEY = os.getenv("JUDGE_LLM_API_KEY") or API_LLM_API_KEY
+JUDGE_LLM_BASE_URL = os.getenv("JUDGE_LLM_BASE_URL") or API_LLM_BASE_URL
+JUDGE_LLM_MODEL = os.getenv("JUDGE_LLM_MODEL", "gpt-6-luna")
+JUDGE_LLM_TIMEOUT = int(os.getenv("JUDGE_LLM_TIMEOUT", "180"))
+JUDGE_LLM_SESSION_ID = os.getenv(
+    "JUDGE_LLM_SESSION_ID", f"runeterrag-judge-{uuid.uuid4().hex}"
+).strip()
+RAGAS_EMBEDDING_MODEL = os.getenv(
+    "RAGAS_EMBEDDING_MODEL", "text-embedding-3-small"
+)
+RAGAS_EMBEDDING_API_KEY = (
+    os.getenv("RAGAS_EMBEDDING_API_KEY") or API_LLM_API_KEY
+)
+RAGAS_EMBEDDING_BASE_URL = (
+    os.getenv("RAGAS_EMBEDDING_BASE_URL") or API_LLM_BASE_URL
+)
+
 # Alias lama untuk kompatibilitas modul yang belum dimigrasikan.
 LLM_API_KEY = API_LLM_API_KEY
 LLM_MODEL = API_LLM_MODEL

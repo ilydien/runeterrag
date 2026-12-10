@@ -216,6 +216,12 @@ make generate-v04
 
 Output default: `benchmarks/runs/v04/generation_hybrid.jsonl`.
 
+Evaluasi RAGAS generation:
+
+```bash
+make ragas-v04
+```
+
 Mode:
 
 ```text

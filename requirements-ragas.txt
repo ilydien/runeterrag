@@ -1,0 +1,4 @@
+# Evaluasi generation RAGAS. Dipisah dari dependency produksi.
+ragas>=0.4.4,<0.5
+openai>=3.60,<4
+langchain-openai>=1.8

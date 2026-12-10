@@ -253,6 +253,21 @@ python -m benchmarks.v04.generate_answers --limit 5
 
 Output default: `benchmarks/runs/v04/generation_hybrid.jsonl`.
 
+Install dependency RAGAS terlebih dahulu:
+
+```bash
+.venv/bin/pip install -r requirements-ragas.txt
+```
+
+Evaluasi RAGAS memakai judge `gpt-6-luna` dan embedding `text-embedding-3-small`
+lewat API yang sama:
+
+```bash
+make ragas-v04
+```
+
+Output: `benchmarks/runs/v04/ragas_results.json` dan `ragas_per_query.jsonl`.
+
 ## Batasan
 
 - Query out-of-scope tidak dihitung dalam metrik retrieval.

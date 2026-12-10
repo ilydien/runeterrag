@@ -8,6 +8,7 @@ Urutan baca:
 ```text
 01_build_qrels.ipynb   konstruksi dan analisis benchmark v0.4
 02_retrieval.ipynb     retrieval v0.4: vector, text-to-Cypher, hybrid RRF
+03_ragas_generation.ipynb   faithfulness + answer relevancy
 archive/02b_retrieval_llm.ipynb   perbandingan provider gold/regex/text-to-Cypher
 archive/02c_chart_agregat.ipynb   chart agregat metode × metrik
 lib.py                 loader, tema seaborn, kamus warna
@@ -46,7 +47,7 @@ uv pip install --python .venv/bin/python -r requirements-notebooks.txt
 ## Jalankan
 
 ```bash
-for nb in 01_build_qrels 02_retrieval; do
+for nb in 01_build_qrels 02_retrieval 03_ragas_generation; do
   jupyter nbconvert --to notebook --execute --inplace \
     --ExecutePreprocessor.kernel_name=runeterrag notebooks/$nb.ipynb
 done
