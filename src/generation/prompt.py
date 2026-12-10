@@ -9,13 +9,15 @@ Riwayat versi:
   Model 3B cenderung menolak semua pertanyaan.
 - v2: konteks dinyatakan sebagai hasil retrieval, daftar kartu diminta eksplisit.
 - v3: baris konteks bisa memuat ``variant`` dari graph (level 2 / champion spell).
+- v5: context canonical (rarity/set/set_name/stat nol), tanpa limit delapan,
+  dan relation evidence graph untuk query relasional/multi-hop.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-PROMPT_VERSION = "v4"
+PROMPT_VERSION = "v5"
 
 SYSTEM_PROMPT = """Anda adalah asisten RuneTerraG untuk kartu Legends of Runeterra.
 Konteks di bawah adalah kartu hasil retrieval dari basis data resmi.
@@ -27,38 +29,27 @@ Jawab dalam bahasa pertanyaan."""
 
 
 def card_context(card: dict[str, Any]) -> str:
-    """Satu baris konteks untuk satu kartu."""
-    code = card.get("cardCode") or card.get("card_code") or "?"
-    parts = [f"{card.get('name')} ({code})"]
-    if card.get("variant"):
-        parts.append(f"variant={card['variant']}")
-    if card.get("type"):
-        parts.append(f"type={card['type']}")
-    regions = card.get("regions") or []
-    if regions:
-        parts.append(f"regions={', '.join(regions)}")
-    if card.get("cost") is not None:
-        parts.append(f"cost={card['cost']}")
-    keywords = card.get("keywords") or []
-    if keywords:
-        parts.append(f"keywords={', '.join(keywords)}")
-    if card.get("descriptionRaw"):
-        parts.append(f"text={card['descriptionRaw']}")
-    related = card.get("related") or []
-    if related:
-        parts.append(
-            "related="
-            + "; ".join(
-                f"{item.get('name')} ({item.get('card_code') or item.get('cardCode')})"
-                for item in related
-                if item.get("card_code") or item.get("cardCode")
-            )
-        )
-    return " | ".join(parts)
+    """Satu baris konteks untuk satu kartu.
+
+    Implementasi aktual ada di ``src.generation.context`` agar generation dan
+    RAGAS memakai representasi yang sama.
+    """
+    from src.generation.context import serialize_card
+
+    return serialize_card(card)
 
 
-def build_context(cards: list[dict[str, Any]], limit: int = 8) -> str:
-    return "\n".join(f"- {card_context(card)}" for card in cards[:limit] if card)
+def build_context(
+    cards: list[dict[str, Any]],
+    limit: int | None = None,
+    *,
+    relation_evidence: list[dict[str, Any]] | None = None,
+) -> str:
+    """Gabungkan kartu dan evidence graph; default tidak memotong kartu."""
+    from src.generation.context import serialize_contexts, context_text
+
+    selected = cards if limit is None else cards[:limit]
+    return context_text(serialize_contexts(selected, relation_evidence))
 
 
 ANSWER_SYSTEM_PROMPT = """Anda adalah asisten RuneTerraG untuk kartu Legends of Runeterra.
@@ -98,13 +89,14 @@ def build_answer_messages(
     query: str,
     cards: list[dict[str, Any]],
     *,
-    limit: int = 8,
     operation: str = "semantic",
     context_text: str | None = None,
     strict: bool = False,
+    limit: int | None = None,
+    relation_evidence: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, str]]:
     """Prompt untuk jawaban UI yang natural, terpisah dari prompt benchmark."""
-    context = build_context(cards, limit=limit)
+    context = build_context(cards, limit=limit, relation_evidence=relation_evidence)
     if context_text:
         context = f"Definisi/konteks tambahan:\n{context_text}\n\nKonteks kartu:\n{context}"
     if not context.strip():
@@ -137,10 +129,11 @@ def build_messages(
     query: str,
     cards: list[dict[str, Any]],
     *,
-    limit: int = 8,
+    limit: int | None = None,
+    relation_evidence: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, str]]:
     """Susun pesan chat completions dari query dan konteks kartu."""
-    context = build_context(cards, limit=limit)
+    context = build_context(cards, limit=limit, relation_evidence=relation_evidence)
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
         {

@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 .RECIPEPREFIX = >
 
-.PHONY: help up web web-assets down logs ps extract load-graph load-vector load-vector-recreate vector-verify snapshot-vector restore-vector benchmark-build benchmark-extended benchmark-build-v03 benchmark-v03 generate-v04 ragas-v04 ragas-report benchmark notebooks-install notebooks-run fetch-card-images manifest-build manifest-verify validate verify reset-graph test shell
+.PHONY: help up web web-assets down logs ps extract load-graph load-vector load-vector-recreate vector-verify snapshot-vector restore-vector benchmark-build benchmark-extended benchmark-build-v03 benchmark-v03 generate-v04 generate-v04-v2 ragas-v04 ragas-v2 ragas-report ragas-report-v2 benchmark notebooks-install notebooks-run fetch-card-images manifest-build manifest-verify validate verify reset-graph test shell
 
 help:
 > @echo "RuneTerraG - perintah utama"
@@ -20,9 +20,12 @@ help:
 > @echo "  make benchmark-build-v03 # bangun query v0.2 + 46 query baru"
 > @echo "  make benchmark    # jalankan A1/A2/A4 retrieval benchmark"
 > @echo "  make benchmark-v03 # jalankan retrieval pada benchmark v0.3"
-> @echo "  make generate-v04 # generate jawaban v0.4 via hybrid + API"
-> @echo "  make ragas-v04    # evaluasi RAGAS generation v0.4"
-> @echo "  make ragas-report # buat HTML low-score dari hasil RAGAS"
+> @echo "  make generate-v04 # generate jawaban v0.4 (ragas_v2) via hybrid + API"
+> @echo "  make generate-v04-v2 # alias generation v2; QUERY_ID=SF19 untuk isolasi"
+> @echo "  make ragas-v04    # evaluasi RAGAS legacy generation v0.4"
+> @echo "  make ragas-v2     # evaluasi RAGAS v2 + trace; QUERY_ID=SF19 untuk isolasi"
+> @echo "  make ragas-report # buat HTML low-score RAGAS legacy"
+> @echo "  make ragas-report-v2 # buat HTML RAGAS v2 + trace"
 > @echo "  make notebooks-install # pasang pandas, matplotlib, seaborn, ipykernel"
 > @echo "  make notebooks-run     # eksekusi semua notebook eksperimen"
 > @echo "  make validate          # validasi manifest, loader, retrieval, dan dokumen"
@@ -83,13 +86,22 @@ benchmark-v03:
 > docker compose run --rm -v "$(PWD):/app" -w /app api python -m benchmarks.run --queries benchmarks/queries_v0.3.jsonl --output benchmarks/results/v0.3.json --top-k 10
 
 generate-v04:
-> .venv/bin/python -m benchmarks.v04.generate_answers --output benchmarks/runs/v04/generation_hybrid.jsonl
+> .venv/bin/python -m benchmarks.v04.generate_answers --output benchmarks/runs/v04/ragas_v2/generation_hybrid.jsonl $(if $(QUERY_ID),--query-id $(QUERY_ID),)
+
+generate-v04-v2:
+> .venv/bin/python -m benchmarks.v04.generate_answers --output benchmarks/runs/v04/ragas_v2/generation_hybrid.jsonl $(if $(QUERY_ID),--query-id $(QUERY_ID),)
 
 ragas-v04:
 > .venv/bin/python -m benchmarks.v04.ragas_eval
 
+ragas-v2:
+> .venv/bin/python -m benchmarks.v04.ragas_eval_v2 $(if $(QUERY_ID),--query-id $(QUERY_ID),)
+
 ragas-report:
 > .venv/bin/python -m benchmarks.v04.report_low_scores
+
+ragas-report-v2:
+> .venv/bin/python -m benchmarks.v04.report_low_scores_v2
 
 fetch-card-images:
 > python3 scripts/fetch_card_images.py --workers 8 --refresh-thumbnails
@@ -100,7 +112,7 @@ notebooks-install:
 > .venv/bin/python -m ipykernel install --user --name runeterrag --display-name "RuneTerraG"
 
 notebooks-run:
-> for nb in 01_build_qrels 02_retrieval 03_ragas_generation; do \
+> for nb in 01_build_qrels 02_retrieval 03_ragas_generation 03_ragas_generation_v2; do \
 >   jupyter nbconvert --to notebook --execute --inplace \
 >     --ExecutePreprocessor.kernel_name=runeterrag notebooks/$$nb.ipynb; \
 > done

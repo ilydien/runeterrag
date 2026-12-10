@@ -214,20 +214,24 @@ Generation v0.4 memakai hybrid retrieval + `API_LLM_*`:
 make generate-v04
 ```
 
-Output default: `benchmarks/runs/v04/generation_hybrid.jsonl`.
+Output default: `benchmarks/runs/v04/ragas_v2/generation_hybrid.jsonl`.
+Artefak generation lama tetap disimpan sebagai baseline/legacy.
 
-Evaluasi RAGAS generation memakai judge API `gpt-6-luna` dan embedding lokal
-`intfloat/multilingual-e5-large` di GPU (sama dengan Qdrant):
-
-```bash
-make ragas-v04
-```
-
-Report HTML low-score:
+Evaluasi RAGAS v2 memakai judge API `gpt-6-luna` dan embedding lokal
+`intfloat/multilingual-e5-large` di GPU (sama dengan Qdrant). Evaluator v2
+memakai hardened prompts dan output validation, bukan konfigurasi vanilla:
 
 ```bash
-make ragas-report
+make ragas-v2
 ```
+
+Report HTML low-score + trace:
+
+```bash
+make ragas-report-v2
+```
+
+Evaluator legacy tetap tersedia: `make ragas-v04` dan `make ragas-report`.
 
 Mode:
 

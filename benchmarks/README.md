@@ -241,9 +241,10 @@ Evaluasi retrieval v0.4 ada di `notebooks/02_retrieval.ipynb` dan memakai modul 
 ### Generation v0.4
 
 `benchmarks/v04/generate_answers.py` menjalankan hybrid retrieval lalu
-menghasilkan jawaban melalui `API_LLM_*`. Output menyimpan `question`, `answer`,
-`contexts`, `citations`, `card_codes`, dan metadata retrieval/generation yang
-siap dipakai RAGAS.
+menghasilkan jawaban melalui `API_LLM_*`. Output v2 menyimpan `question`,
+`answer`, exact `generation_contexts`, `generation_messages`, `context_hash`,
+`retrieved_card_codes`, `generation_card_codes`, `response_status`, dan
+metadata retrieval/generation yang siap dipakai RAGAS v2.
 
 ```bash
 make generate-v04
@@ -251,7 +252,8 @@ make generate-v04
 python -m benchmarks.v04.generate_answers --limit 5
 ```
 
-Output default: `benchmarks/runs/v04/generation_hybrid.jsonl`.
+Output default: `benchmarks/runs/v04/ragas_v2/generation_hybrid.jsonl`.
+Gunakan `QUERY_ID=SF19 make generate-v04` untuk isolasi satu query.
 
 Install dependency RAGAS terlebih dahulu:
 
@@ -262,22 +264,38 @@ Install dependency RAGAS terlebih dahulu:
   --index-url https://download.pytorch.org/whl/cu130
 ```
 
-Evaluasi RAGAS memakai judge `gpt-6-luna` lewat API dan embedding lokal
-`intfloat/multilingual-e5-large` di GPU, sama dengan embedding Qdrant:
+Evaluasi RAGAS v2 memakai judge `gpt-6-luna` lewat API dan embedding lokal
+`intfloat/multilingual-e5-large` di GPU, sama dengan embedding Qdrant. Evaluator
+ini memakai hardened prompts dan output validation; bukan konfigurasi vanilla:
 
 ```bash
-make ragas-v04
+make ragas-v2
+# isolasi satu query (gunakan root terpisah)
+.venv/bin/python -m benchmarks.v04.ragas_eval_v2 \
+  --query-id SF19 --root benchmarks/runs/v04/ragas_v2_sf19
 ```
 
-Output: `benchmarks/runs/v04/ragas_results.json` dan `ragas_per_query.jsonl`.
+Output v2:
+
+```text
+benchmarks/runs/v04/ragas_v2/
+    generation_hybrid.jsonl
+    ragas_results.json
+    ragas_per_query.jsonl
+    ragas_traces.jsonl
+    ragas_low_scores.html
+    ragas_cache/
+    manifest.json
+```
 
 Report HTML untuk skor rendah (faithfulness/answer relevancy) dapat dibuat dengan:
 
 ```bash
-make ragas-report
+make ragas-report-v2
 ```
 
-Output: `benchmarks/runs/v04/ragas_low_scores.html`.
+Output: `benchmarks/runs/v04/ragas_v2/ragas_low_scores.html`.
+Report legacy tetap tersedia lewat `make ragas-report`.
 
 ## Batasan
 

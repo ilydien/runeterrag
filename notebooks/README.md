@@ -8,7 +8,8 @@ Urutan baca:
 ```text
 01_build_qrels.ipynb   konstruksi dan analisis benchmark v0.4
 02_retrieval.ipynb     retrieval v0.4: vector, text-to-Cypher, hybrid RRF
-03_ragas_generation.ipynb   faithfulness + answer relevancy
+03_ragas_generation.ipynb   RAGAS legacy: faithfulness + answer relevancy
+03_ragas_generation_v2.ipynb   RAGAS v2: trace, invalid/missing diagnostics
 archive/02b_retrieval_llm.ipynb   perbandingan provider gold/regex/text-to-Cypher
 archive/02c_chart_agregat.ipynb   chart agregat metode × metrik
 lib.py                 loader, tema seaborn, kamus warna
@@ -35,9 +36,10 @@ ada di `benchmarks/runs/v04/`.
 
 Eksperimen generation G1–G4 sudah dihapus. Generation runtime memakai satu API
 LLM (`API_LLM_*`) melalui `POST /query`; refusal tetap deterministik.
-Evaluasi RAGAS ada di `03_ragas_generation.ipynb`: `faithfulness` dan
-`answer_relevancy`, dengan judge API `gpt-6-luna` dan embedding lokal
-`intfloat/multilingual-e5-large` di GPU (sama dengan Qdrant).
+Evaluasi RAGAS v2 ada di `03_ragas_generation_v2.ipynb`: `faithfulness` dan
+`answer_relevancy`, dengan judge API `gpt-6-luna`, embedding lokal
+`intfloat/multilingual-e5-large` di GPU, trace intermediate, dan exact
+generation context. Notebook legacy tetap disimpan.
 
 ## Pasang
 
@@ -49,7 +51,7 @@ uv pip install --python .venv/bin/python -r requirements-notebooks.txt
 ## Jalankan
 
 ```bash
-for nb in 01_build_qrels 02_retrieval 03_ragas_generation; do
+for nb in 01_build_qrels 02_retrieval 03_ragas_generation 03_ragas_generation_v2; do
   jupyter nbconvert --to notebook --execute --inplace \
     --ExecutePreprocessor.kernel_name=runeterrag notebooks/$nb.ipynb
 done

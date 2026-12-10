@@ -1,8 +1,7 @@
 """Generate jawaban v0.4 dengan hybrid retrieval + API LLM.
 
-Output satu baris per query, siap dipakai evaluasi RAGAS:
-
-    user_input, response, retrieved_contexts
+Output satu baris per query dengan exact generation context, messages,
+response status, dan metadata retrieval untuk RAGAS v2.
 
 Contoh:
     python -m benchmarks.v04.generate_answers --limit 5
@@ -22,13 +21,22 @@ from neo4j import GraphDatabase
 from benchmarks.v04.retrieval import Retriever, card_code
 from src.api import llm
 from src.common import config
+from src.generation.context import (
+    CONTEXT_SCHEMA_VERSION,
+    context_hash,
+    serialize_card,
+    serialize_contexts,
+)
 from src.generation.prompt import PROMPT_VERSION
 from src.retrieval.graph_provider import build_provider
+from src.retrieval.relation_evidence import collect_relation_evidence
 from src.vector.load import get_client
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_QUERIES = ROOT / "benchmarks" / "queries_v0.4.jsonl"
-DEFAULT_OUTPUT = ROOT / "benchmarks" / "runs" / "v04" / "generation_hybrid.jsonl"
+DEFAULT_OUTPUT = (
+    ROOT / "benchmarks" / "runs" / "v04" / "ragas_v2" / "generation_hybrid.jsonl"
+)
 _CODE_RE = re.compile(r"\b\d{2}[A-Z]{2}\d{3}(?:T\d+)?\b")
 
 _OPERATION = {
@@ -59,35 +67,33 @@ def load_cards() -> dict[str, dict[str, Any]]:
 
 
 def context_text(card: dict[str, Any]) -> str:
-    """Representasi kartu yang cukup kaya untuk faithfulness RAGAS."""
-    parts = [f"{card.get('name')} ({card.get('cardCode')})"]
-    if card.get("type"):
-        parts.append(f"type={card['type']}")
-    if card.get("supertype"):
-        parts.append(f"supertype={card['supertype']}")
-    if card.get("regions"):
-        parts.append(f"regions={', '.join(card['regions'])}")
-    if card.get("cost") is not None:
-        parts.append(f"cost={card['cost']}")
-    if card.get("attack") or card.get("health"):
-        parts.append(f"stats={card.get('attack', 0)}/{card.get('health', 0)}")
-    if card.get("keywords"):
-        parts.append(f"keywords={', '.join(card['keywords'])}")
-    if card.get("subtypes"):
-        parts.append(f"subtypes={', '.join(card['subtypes'])}")
-    if card.get("descriptionRaw"):
-        parts.append(f"text={card['descriptionRaw']}")
-    if card.get("levelupDescriptionRaw"):
-        parts.append(f"levelup={card['levelupDescriptionRaw']}")
-    return " | ".join(parts)
+    """Representasi canonical kartu; dipakai juga oleh prompt generation."""
+    return serialize_card(card)
 
 
 def fallback_answer(cards: list[dict[str, Any]]) -> str:
     if not cards:
         return "Bukti tidak cukup."
-    return "Kartu yang relevan: " + ", ".join(
+    return "Kandidat hasil retrieval (belum diverifikasi generator): " + ", ".join(
         f"{card.get('name')} ({card.get('cardCode')})" for card in cards
     ) + "."
+
+
+def response_status(answer: str, *, fallback_used: bool) -> str:
+    """Status dari jalur eksekusi generation, bukan tebakan skor."""
+    if fallback_used:
+        return "fallback"
+    normalized = answer.strip().lower()
+    refusal_markers = (
+        "bukti tidak cukup",
+        "tidak dapat diverifikasi",
+        "tidak dapat memastikan",
+        "tidak mencantumkan informasi",
+        "tidak memuat informasi",
+    )
+    if any(marker in normalized for marker in refusal_markers):
+        return "refusal"
+    return "normal"
 
 
 def existing_ids(path: Path) -> set[str]:
@@ -100,26 +106,46 @@ def existing_ids(path: Path) -> set[str]:
     }
 
 
+def drop_ids(path: Path, query_ids: set[str]) -> None:
+    """Hapus record terpilih agar ``--query-id`` bisa menggantinya."""
+    if not path.exists() or not query_ids:
+        return
+    rows = [row for row in read_jsonl(path) if str(row.get("query_id")) not in query_ids]
+    with path.open("w", encoding="utf-8") as handle:
+        for row in rows:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
 def generate_one(
     query: dict[str, Any],
     *,
     retriever: Retriever,
     cards_by_code: dict[str, dict[str, Any]],
+    driver: Any | None = None,
 ) -> dict[str, Any]:
     started = time.perf_counter()
     ranked, retrieval_latency, graph_meta = retriever.run(query)
-    codes = ranked.get("hybrid") or []
-    cards = [cards_by_code[code] for code in codes if code in cards_by_code]
-    contexts = [context_text(card) for card in cards]
+    retrieved_codes = list(ranked.get("hybrid") or [])
+    cards = [cards_by_code[code] for code in retrieved_codes if code in cards_by_code]
+    generation_codes = [card["cardCode"] for card in cards]
+    relation_evidence = (
+        collect_relation_evidence(driver, generation_codes)
+        if driver and str(query.get("category")) in {"relational", "multi_hop"}
+        else []
+    )
+    contexts = serialize_contexts(cards, relation_evidence)
 
-    answer = llm.generate_answer(
+    result = llm.generate_answer_result(
         str(query["query"]),
         cards,
         operation=_OPERATION.get(str(query.get("category")), "semantic"),
+        relation_evidence=relation_evidence,
     )
-    llm_used = answer is not None
-    if not answer:
+    answer = result.answer
+    fallback_used = answer is None
+    if fallback_used:
         answer = fallback_answer(cards)
+    status = response_status(answer, fallback_used=fallback_used)
 
     elapsed_ms = round((time.perf_counter() - started) * 1000, 3)
     return {
@@ -129,8 +155,18 @@ def generate_one(
         "question": query["query"],
         "answer": answer,
         "contexts": contexts,
+        "retrieved_card_codes": retrieved_codes,
+        "generation_card_codes": generation_codes,
+        "generation_contexts": contexts,
+        "generation_messages": [attempt.to_dict() for attempt in result.attempts],
+        "context_count": len(cards),
+        "context_hash": context_hash(contexts, relation_evidence=relation_evidence),
+        "context_schema_version": CONTEXT_SCHEMA_VERSION,
+        "generation_prompt_version": PROMPT_VERSION,
+        "response_status": status,
+        "relation_evidence": relation_evidence,
         "citations": sorted(set(_CODE_RE.findall(answer))),
-        "card_codes": [card["cardCode"] for card in cards],
+        "card_codes": generation_codes,
         "cards": [
             {"cardCode": card["cardCode"], "name": card.get("name")}
             for card in cards
@@ -139,17 +175,16 @@ def generate_one(
         "retrieval_candidates": {
             "vector": ranked.get("vector") or [],
             "graph": ranked.get("graph") or [],
-            "hybrid": codes,
+            "hybrid": retrieved_codes,
         },
         "retrieval_latency_ms": retrieval_latency,
         "graph_meta": graph_meta,
         "latency_ms": elapsed_ms,
-        "llm_used": llm_used,
+        "llm_used": result.answer is not None,
         "generation_model": config.API_LLM_MODEL,
         "prompt_version": PROMPT_VERSION,
-        "error": None,
+        "error": result.error,
     }
-
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Generate jawaban v0.4 via hybrid + API.")
@@ -158,6 +193,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--top-k", type=int, default=10)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--split", choices=("development", "evaluation"), default=None)
+    parser.add_argument(
+        "--query-id",
+        action="append",
+        default=None,
+        help="batasi ke query_id tertentu; boleh diulang",
+    )
     parser.add_argument("--cypher-cache", type=Path, default=None)
     parser.add_argument(
         "--overwrite",
@@ -169,12 +210,17 @@ def main(argv: list[str] | None = None) -> int:
     queries = read_jsonl(args.queries)
     if args.split:
         queries = [query for query in queries if query.get("split") == args.split]
+    if args.query_id:
+        wanted = set(args.query_id)
+        queries = [query for query in queries if str(query.get("query_id")) in wanted]
     if args.limit is not None:
         queries = queries[: max(0, args.limit)]
 
     if args.overwrite and args.output.exists():
         args.output.unlink()
     args.output.parent.mkdir(parents=True, exist_ok=True)
+    if args.query_id and not args.overwrite:
+        drop_ids(args.output, set(args.query_id))
     done = existing_ids(args.output)
 
     driver = GraphDatabase.driver(
@@ -203,6 +249,7 @@ def main(argv: list[str] | None = None) -> int:
                 query,
                 retriever=retriever,
                 cards_by_code=cards_by_code,
+                driver=driver,
             )
             with args.output.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(record, ensure_ascii=False) + "\n")
