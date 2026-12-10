@@ -257,10 +257,13 @@ Install dependency RAGAS terlebih dahulu:
 
 ```bash
 .venv/bin/pip install -r requirements-ragas.txt
+# GPU: pasang torch CUDA bila belum.
+.venv/bin/pip install --force-reinstall "torch==2.14.1+cu130" \
+  --index-url https://download.pytorch.org/whl/cu130
 ```
 
-Evaluasi RAGAS memakai judge `gpt-6-luna` dan embedding `text-embedding-3-small`
-lewat API yang sama:
+Evaluasi RAGAS memakai judge `gpt-6-luna` lewat API dan embedding lokal
+`intfloat/multilingual-e5-large` di GPU, sama dengan embedding Qdrant:
 
 ```bash
 make ragas-v04
@@ -278,11 +281,13 @@ Output: `benchmarks/runs/v04/ragas_results.json` dan `ragas_per_query.jsonl`.
 - Kategori ekstensi ditambahkan untuk menguji graph, sehingga kenaikan overall
   sebagian berasal dari komposisi benchmark. Bandingkan per kategori.
 - Benchmark ini mengukur retrieval, bukan kualitas jawaban LLM.
-- RAGAS belum termasuk; generation runtime memakai API eksternal.
+- RAGAS mengukur faithfulness dan answer relevancy; citations tidak dinilai
+  langsung oleh metrik tersebut.
+- Generation runtime memakai API eksternal; embedding RAGAS memakai GPU lokal.
 
 ## Pengembangan berikutnya
 
 - Audit label terstratifikasi minimal 20 query.
 - Evaluasi abstention untuk query out-of-scope.
-- Evaluasi generation API dengan RAGAS/claim audit.
+- Audit klaim/citation untuk jawaban yang skor faithfulness-nya rendah.
 - Perbaikan entity resolution pada text-to-Cypher.

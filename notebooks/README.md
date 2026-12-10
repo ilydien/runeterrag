@@ -35,7 +35,9 @@ ada di `benchmarks/runs/v04/`.
 
 Eksperimen generation G1–G4 sudah dihapus. Generation runtime memakai satu API
 LLM (`API_LLM_*`) melalui `POST /query`; refusal tetap deterministik.
-Evaluasi RAGAS akan ditambahkan terpisah.
+Evaluasi RAGAS ada di `03_ragas_generation.ipynb`: `faithfulness` dan
+`answer_relevancy`, dengan judge API `gpt-6-luna` dan embedding lokal
+`intfloat/multilingual-e5-large` di GPU (sama dengan Qdrant).
 
 ## Pasang
 

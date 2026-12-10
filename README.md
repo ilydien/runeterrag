@@ -216,7 +216,8 @@ make generate-v04
 
 Output default: `benchmarks/runs/v04/generation_hybrid.jsonl`.
 
-Evaluasi RAGAS generation:
+Evaluasi RAGAS generation memakai judge API `gpt-6-luna` dan embedding lokal
+`intfloat/multilingual-e5-large` di GPU (sama dengan Qdrant):
 
 ```bash
 make ragas-v04

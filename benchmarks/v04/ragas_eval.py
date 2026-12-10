@@ -6,7 +6,8 @@ Metrik:
 
 Judge memakai API yang sama dengan retrieval/generation, tetapi model berbeda:
 ``JUDGE_LLM_MODEL`` (default ``gpt-6-luna``). Embedding Answer Relevancy
-memakai ``RAGAS_EMBEDDING_MODEL`` (default ``text-embedding-3-small``).
+memakai model lokal yang sama dengan Qdrant, ``intfloat/multilingual-e5-large``,
+di GPU (``RAGAS_EMBEDDING_DEVICE=cuda``).
 
 Contoh:
     python -m benchmarks.v04.ragas_eval --limit 5
@@ -21,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-from langchain_openai import OpenAIEmbeddings as LangchainOpenAIEmbeddings
+import torch
 from openai import AsyncOpenAI
 
 from ragas import EvaluationDataset, evaluate
@@ -31,6 +32,7 @@ from ragas.llms import llm_factory
 from ragas.metrics import AnswerRelevancy, Faithfulness
 from ragas.run_config import RunConfig
 
+from benchmarks.v04.embeddings import E5QueryEmbeddings
 from src.common import config
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -145,8 +147,17 @@ def main(argv: list[str] | None = None) -> int:
 
     if not config.JUDGE_LLM_API_KEY or not config.JUDGE_LLM_MODEL:
         raise SystemExit("JUDGE_LLM_API_KEY/JUDGE_LLM_MODEL belum diisi.")
-    if not config.RAGAS_EMBEDDING_API_KEY or not config.RAGAS_EMBEDDING_MODEL:
-        raise SystemExit("RAGAS_EMBEDDING_API_KEY/MODEL belum diisi.")
+    if not config.RAGAS_EMBEDDING_DEVICE.startswith("cuda"):
+        raise SystemExit(
+            "RAGAS_EMBEDDING_DEVICE harus bernilai cuda/cuda:0. "
+            f"Sekarang: {config.RAGAS_EMBEDDING_DEVICE!r}"
+        )
+    if not torch.cuda.is_available():
+        raise SystemExit(
+            "CUDA tidak tersedia untuk embedding RAGAS. Pasang PyTorch CUDA:\n"
+            '  .venv/bin/pip install --force-reinstall "torch==2.14.1+cu130" '
+            "--index-url https://download.pytorch.org/whl/cu130"
+        )
 
     headers = {
         "User-Agent": "RuneTerraG/0.1 (ragas-judge)",
@@ -158,13 +169,23 @@ def main(argv: list[str] | None = None) -> int:
         timeout=config.JUDGE_LLM_TIMEOUT,
         default_headers=headers,
     )
-    embed_client = LangchainOpenAIEmbeddings(
-        model=config.RAGAS_EMBEDDING_MODEL,
-        api_key=config.RAGAS_EMBEDDING_API_KEY,
-        base_url=config.RAGAS_EMBEDDING_BASE_URL,
-        timeout=config.JUDGE_LLM_TIMEOUT,
-        default_headers=headers,
+    embedder = E5QueryEmbeddings(
+        config.RAGAS_EMBEDDING_MODEL,
+        device=config.RAGAS_EMBEDDING_DEVICE,
+        batch_size=config.RAGAS_EMBEDDING_BATCH_SIZE,
     )
+    model_device = embedder.resolved_device
+    if not model_device.startswith("cuda"):
+        raise SystemExit(
+            f"Embedding RAGAS tidak berada di GPU: {model_device!r}"
+        )
+    dimension = embedder.embedding_dimension
+    if dimension is not None and dimension != config.EMBEDDING_DIM:
+        raise SystemExit(
+            f"Dimensi embedding RAGAS {dimension} != EMBEDDING_DIM "
+            f"{config.EMBEDDING_DIM}"
+        )
+
     cache = DiskCacheBackend(cache_dir=str(args.cache_dir))
     judge = llm_factory(
         config.JUDGE_LLM_MODEL,
@@ -172,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
         client=judge_client,
         cache=cache,
     )
-    embeddings = LangchainEmbeddingsWrapper(embed_client)
+    embeddings = LangchainEmbeddingsWrapper(embedder)
     metrics = [
         Faithfulness(llm=judge),
         AnswerRelevancy(llm=judge, embeddings=embeddings, strictness=1),
@@ -181,7 +202,8 @@ def main(argv: list[str] | None = None) -> int:
     dataset = EvaluationDataset.from_list(rows)
     print(
         f"RAGAS n={len(rows)} judge={config.JUDGE_LLM_MODEL} "
-        f"embedding={config.RAGAS_EMBEDDING_MODEL}"
+        f"embedding={config.RAGAS_EMBEDDING_MODEL} "
+        f"device={model_device} gpu={torch.cuda.get_device_name(0)}"
     )
     result = evaluate(
         dataset=dataset,
@@ -202,6 +224,9 @@ def main(argv: list[str] | None = None) -> int:
     summary = {
         "judge_model": config.JUDGE_LLM_MODEL,
         "embedding_model": config.RAGAS_EMBEDDING_MODEL,
+        "embedding_device": model_device,
+        "embedding_gpu": torch.cuda.get_device_name(0),
+        "embedding_batch_size": config.RAGAS_EMBEDDING_BATCH_SIZE,
         "input": str(args.input),
         "n": int(len(frame)),
         **summary_from_frame(frame),
