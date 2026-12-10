@@ -37,9 +37,11 @@ def _generation_row() -> dict:
     }
 
 
-def test_default_output_is_v2_namespace():
-    assert "ragas_v2" in str(ev.DEFAULT_INPUT)
-    assert "ragas_v2" in str(ev.DEFAULT_ROOT)
+def test_default_output_is_v05_v2_namespace():
+    assert "queries_v0.5" in str(ev.DEFAULT_QUERIES)
+    assert "v05" in str(ev.DEFAULT_INPUT)
+    assert "v05" in str(ev.DEFAULT_ROOT)
+    assert ev.DEFAULT_DATASET_VERSION == "v0.5"
 
 
 def test_valid_exact_generation_context_passes():
@@ -77,3 +79,21 @@ def test_cache_namespace_changes_when_contract_changes():
     second = dict(first)
     second["statement_prompt_version"] = "different"
     assert ev.cache_namespace(first) != ev.cache_namespace(second)
+
+
+def test_manifest_records_v05_dataset(tmp_path):
+    manifest_path = tmp_path / "manifest.json"
+    ev.write_manifest(
+        manifest_path,
+        input_path=tmp_path / "generation.jsonl",
+        root=tmp_path,
+        cache_path=tmp_path / "cache" / "abc",
+        config_payload=ev.cache_config(),
+        n=120,
+        dataset_path=ev.DEFAULT_QUERIES,
+        dataset_version=ev.DEFAULT_DATASET_VERSION,
+    )
+    manifest = json.loads(manifest_path.read_text())
+    assert manifest["dataset_version"] == "v0.5"
+    assert manifest["dataset_path"].endswith("queries_v0.5.jsonl")
+    assert manifest["dataset_hash"]

@@ -238,7 +238,7 @@ Output penuh: `benchmarks/queries_v0.4.jsonl`. Qrels tidak memakai hasil vector,
 
 Evaluasi retrieval v0.4 ada di `notebooks/02_retrieval.ipynb` dan memakai modul `benchmarks/v04/retrieval.py`. Hanya tiga mode yang diuji: `vector` tanpa filter, `graph` dengan text-to-Cypher, dan `hybrid` RRF paralel. Provider `gold` dan `regex` tidak dipakai karena benchmark tidak membawa filter referensi. Fallback regex dihitung gagal, bukan hasil graph, supaya klaim text-to-Cypher tetap sah. Metriknya nDCG@10, MRR, Precision@10, dan Recall@10, dilaporkan agregat, per kategori, dan per split. Checkpoint per query dan cache Cypher ada di `benchmarks/runs/v04/`.
 
-### Generation v0.4
+### Generation v0.5
 
 `benchmarks/v04/generate_answers.py` menjalankan hybrid retrieval lalu
 menghasilkan jawaban melalui `API_LLM_*`. Output v2 menyimpan `question`,
@@ -247,18 +247,18 @@ menghasilkan jawaban melalui `API_LLM_*`. Output v2 menyimpan `question`,
 metadata retrieval/generation yang siap dipakai RAGAS v2.
 
 ```bash
-make generate-v04
+make generate-v05
 # atau
 python -m benchmarks.v04.generate_answers --limit 5
 ```
 
-Output default: `benchmarks/runs/v04/ragas_v2/generation_hybrid.jsonl`.
+Output default: `benchmarks/runs/v05/ragas_v2/generation_hybrid.jsonl`.
 Untuk isolasi satu query, gunakan output terpisah:
 
 ```bash
 .venv/bin/python -m benchmarks.v04.generate_answers \
   --query-id SF19 \
-  --output benchmarks/runs/v04/ragas_v2_sf19/generation_hybrid.jsonl
+  --output benchmarks/runs/v05/ragas_v2_sf19/generation_hybrid.jsonl
 ```
 
 Install dependency RAGAS terlebih dahulu:
@@ -275,18 +275,18 @@ Evaluasi RAGAS v2 memakai judge `gpt-6-luna` lewat API dan embedding lokal
 ini memakai hardened prompts dan output validation; bukan konfigurasi vanilla:
 
 ```bash
-make ragas-v2
+make ragas-v05
 # isolasi satu query (gunakan root terpisah)
 .venv/bin/python -m benchmarks.v04.ragas_eval_v2 \
   --query-id SF19 \
-  --input benchmarks/runs/v04/ragas_v2_sf19/generation_hybrid.jsonl \
-  --root benchmarks/runs/v04/ragas_v2_sf19
+  --input benchmarks/runs/v05/ragas_v2_sf19/generation_hybrid.jsonl \
+  --root benchmarks/runs/v05/ragas_v2_sf19
 ```
 
 Output v2:
 
 ```text
-benchmarks/runs/v04/ragas_v2/
+benchmarks/runs/v05/ragas_v2/
     generation_hybrid.jsonl
     ragas_results.json
     ragas_per_query.jsonl
@@ -299,10 +299,10 @@ benchmarks/runs/v04/ragas_v2/
 Report HTML untuk skor rendah (faithfulness/answer relevancy) dapat dibuat dengan:
 
 ```bash
-make ragas-report-v2
+make ragas-report-v05
 ```
 
-Output: `benchmarks/runs/v04/ragas_v2/ragas_low_scores.html`.
+Output: `benchmarks/runs/v05/ragas_v2/ragas_low_scores.html`.
 Report legacy tetap tersedia lewat `make ragas-report`.
 
 ## Batasan

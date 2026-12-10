@@ -10,12 +10,12 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_RESULTS = ROOT / "benchmarks" / "runs" / "v04" / "ragas_v2" / "ragas_results.json"
+DEFAULT_RESULTS = ROOT / "benchmarks" / "runs" / "v05" / "ragas_v2" / "ragas_results.json"
 DEFAULT_GENERATION = (
-    ROOT / "benchmarks" / "runs" / "v04" / "ragas_v2" / "generation_hybrid.jsonl"
+    ROOT / "benchmarks" / "runs" / "v05" / "ragas_v2" / "generation_hybrid.jsonl"
 )
-DEFAULT_TRACES = ROOT / "benchmarks" / "runs" / "v04" / "ragas_v2" / "ragas_traces.jsonl"
-DEFAULT_OUTPUT = ROOT / "benchmarks" / "runs" / "v04" / "ragas_v2" / "ragas_low_scores.html"
+DEFAULT_TRACES = ROOT / "benchmarks" / "runs" / "v05" / "ragas_v2" / "ragas_traces.jsonl"
+DEFAULT_OUTPUT = ROOT / "benchmarks" / "runs" / "v05" / "ragas_v2" / "ragas_low_scores.html"
 
 METRICS = ("faithfulness", "answer_relevancy")
 GROUPS = ("normal", "refusal", "fallback")

@@ -204,34 +204,35 @@ make benchmark-build-v03  # v0.2 + 46 query baru -> queries_v0.3.jsonl
 make benchmark-v03        # jalankan semua mode pada v0.3
 ```
 
-Benchmark v0.4 dibangun lewat notebook `notebooks/01_build_qrels.ipynb`, bukan
-CLI. Gate LLM default `False`; satu konfigurasi `RUN_FULL_BUILD` menjalankan
-seluruh pipeline 120 query. Output penuh: `benchmarks/queries_v0.4.jsonl`.
+Benchmark v0.5 dibangun lewat `notebooks/01_build_qrels_v2.ipynb`, bukan CLI.
+Gate LLM default `False`; satu konfigurasi `RUN_FULL_BUILD` menjalankan seluruh
+pipeline 120 query. Output penuh: `benchmarks/queries_v0.5.jsonl`.
 
-Generation v0.4 memakai hybrid retrieval + `API_LLM_*`:
+Generation v0.5 memakai hybrid retrieval + `API_LLM_*`:
 
 ```bash
-make generate-v04
+make generate-v05
 ```
 
-Output default: `benchmarks/runs/v04/ragas_v2/generation_hybrid.jsonl`.
-Artefak generation lama tetap disimpan sebagai baseline/legacy.
+Output default: `benchmarks/runs/v05/ragas_v2/generation_hybrid.jsonl`.
+Artefak v0.4 tetap disimpan sebagai baseline/legacy.
 
 Evaluasi RAGAS v2 memakai judge API `gpt-6-luna` dan embedding lokal
 `intfloat/multilingual-e5-large` di GPU (sama dengan Qdrant). Evaluator v2
 memakai hardened prompts dan output validation, bukan konfigurasi vanilla:
 
 ```bash
-make ragas-v2
+make ragas-v05
 ```
 
 Report HTML low-score + trace:
 
 ```bash
-make ragas-report-v2
+make ragas-report-v05
 ```
 
-Evaluator legacy tetap tersedia: `make ragas-v04` dan `make ragas-report`.
+Evaluator legacy v0.4 tetap tersedia: `make generate-v04`, `make ragas-v04`, dan
+`make ragas-report`.
 
 Mode:
 

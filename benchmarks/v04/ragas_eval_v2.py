@@ -1,6 +1,6 @@
 """Evaluator RAGAS v2: exact contexts, hardened prompts, validation, trace.
 
-Output berada di ``benchmarks/runs/v04/ragas_v2`` dan tidak menimpa artefak
+Output berada di ``benchmarks/runs/v05/ragas_v2`` dan tidak menimpa artefak
 evaluasi lama. Evaluator ini tidak menjalankan generation atau memanggil API
 selain melalui RAGAS judge/embedding saat perintah evaluasi dijalankan.
 """
@@ -45,10 +45,12 @@ from src.generation.context import CONTEXT_SCHEMA_VERSION, context_hash
 from src.generation.prompt import PROMPT_VERSION
 
 ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_QUERIES = ROOT / "benchmarks" / "queries_v0.5.jsonl"
+DEFAULT_DATASET_VERSION = "v0.5"
 DEFAULT_INPUT = (
-    ROOT / "benchmarks" / "runs" / "v04" / "ragas_v2" / "generation_hybrid.jsonl"
+    ROOT / "benchmarks" / "runs" / "v05" / "ragas_v2" / "generation_hybrid.jsonl"
 )
-DEFAULT_ROOT = ROOT / "benchmarks" / "runs" / "v04" / "ragas_v2"
+DEFAULT_ROOT = ROOT / "benchmarks" / "runs" / "v05" / "ragas_v2"
 EVALUATOR_VERSION = "ragas-v2"
 STRICTNESS = 3
 REQUIRED_GENERATION_FIELDS = (
@@ -250,15 +252,17 @@ def write_manifest(
     cache_path: Path,
     config_payload: dict[str, Any],
     n: int,
+    dataset_path: Path,
+    dataset_version: str,
 ) -> None:
     manifest = {
         "evaluator_version": EVALUATOR_VERSION,
         "created_at": datetime.now(UTC).isoformat(),
         "git_commit": git_value("rev-parse", "HEAD"),
         "git_dirty": bool(git_value("status", "--porcelain")),
-        "dataset_version": "v0.4",
-        "dataset_path": str(ROOT / "benchmarks" / "queries_v0.4.jsonl"),
-        "dataset_hash": sha256_file(ROOT / "benchmarks" / "queries_v0.4.jsonl"),
+        "dataset_version": dataset_version,
+        "dataset_path": str(dataset_path),
+        "dataset_hash": sha256_file(dataset_path),
         "ragas_version": __import__("ragas").__version__,
         "context_schema_version": CONTEXT_SCHEMA_VERSION,
         "generation_prompt_version": PROMPT_VERSION,
@@ -289,6 +293,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="RAGAS v2 generation evaluation.")
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT)
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
+    parser.add_argument("--queries", type=Path, default=DEFAULT_QUERIES)
+    parser.add_argument("--dataset-version", default=DEFAULT_DATASET_VERSION)
     parser.add_argument("--query-id", action="append", default=None)
     parser.add_argument("--split", choices=("development", "evaluation"), default=None)
     parser.add_argument("--limit", type=int, default=None)
@@ -327,6 +333,8 @@ def main(argv: list[str] | None = None) -> int:
         cache_path=cache_path,
         config_payload=config_payload,
         n=len(rows),
+        dataset_path=args.queries,
+        dataset_version=args.dataset_version,
     )
 
     metadata_by_question = build_metadata(rows)

@@ -1,4 +1,4 @@
-"""Generate jawaban v0.4 dengan hybrid retrieval + API LLM.
+"""Generate jawaban v0.5 dengan hybrid retrieval + API LLM.
 
 Output satu baris per query dengan exact generation context, messages,
 response status, dan metadata retrieval untuk RAGAS v2.
@@ -33,9 +33,9 @@ from src.retrieval.relation_evidence import collect_relation_evidence
 from src.vector.load import get_client
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_QUERIES = ROOT / "benchmarks" / "queries_v0.4.jsonl"
+DEFAULT_QUERIES = ROOT / "benchmarks" / "queries_v0.5.jsonl"
 DEFAULT_OUTPUT = (
-    ROOT / "benchmarks" / "runs" / "v04" / "ragas_v2" / "generation_hybrid.jsonl"
+    ROOT / "benchmarks" / "runs" / "v05" / "ragas_v2" / "generation_hybrid.jsonl"
 )
 _CODE_RE = re.compile(r"\b\d{2}[A-Z]{2}\d{3}(?:T\d+)?\b")
 
