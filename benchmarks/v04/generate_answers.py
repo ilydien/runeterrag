@@ -21,6 +21,7 @@ from neo4j import GraphDatabase
 from benchmarks.v04.retrieval import Retriever, card_code
 from src.api import llm
 from src.common import config
+from src.generation.answers import fallback_answer, response_status
 from src.generation.context import (
     CONTEXT_SCHEMA_VERSION,
     context_hash,
@@ -69,31 +70,6 @@ def load_cards() -> dict[str, dict[str, Any]]:
 def context_text(card: dict[str, Any]) -> str:
     """Representasi canonical kartu; dipakai juga oleh prompt generation."""
     return serialize_card(card)
-
-
-def fallback_answer(cards: list[dict[str, Any]]) -> str:
-    if not cards:
-        return "Bukti tidak cukup."
-    return "Kandidat hasil retrieval (belum diverifikasi generator): " + ", ".join(
-        f"{card.get('name')} ({card.get('cardCode')})" for card in cards
-    ) + "."
-
-
-def response_status(answer: str, *, fallback_used: bool) -> str:
-    """Status dari jalur eksekusi generation, bukan tebakan skor."""
-    if fallback_used:
-        return "fallback"
-    normalized = answer.strip().lower()
-    refusal_markers = (
-        "bukti tidak cukup",
-        "tidak dapat diverifikasi",
-        "tidak dapat memastikan",
-        "tidak mencantumkan informasi",
-        "tidak memuat informasi",
-    )
-    if any(marker in normalized for marker in refusal_markers):
-        return "refusal"
-    return "normal"
 
 
 def existing_ids(path: Path) -> set[str]:

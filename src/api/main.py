@@ -23,7 +23,7 @@ from fastapi.responses import JSONResponse
 from neo4j import GraphDatabase
 from pydantic import BaseModel, Field
 
-from src.answer.pipeline import answer_query
+from src.answer.evaluated import answer_query_evaluated
 from src.common import config
 from src.graph import queries
 from src.retrieval.graph_provider import get_default_provider
@@ -56,14 +56,7 @@ class QueryRequest(BaseModel):
     query: str = Field(..., min_length=1)
     top_k: int = Field(default=10, ge=1, le=50)
     filters: dict[str, Any] | None = None
-    retrieval_mode: Literal[
-        "vector",
-        "graph",
-        "hybrid",
-        "hybrid_expand",
-        "semantic_first",
-        "hybrid_weighted",
-    ] = "hybrid"
+    retrieval_mode: Literal["vector", "graph", "hybrid"] = "hybrid"
 
 
 @app.get("/health")
@@ -363,11 +356,9 @@ def hybrid_search_endpoint(payload: QueryRequest, request: Request):
 
 @app.post("/query")
 def hybrid_query(payload: QueryRequest, request: Request):
-    filters = {**parse_query_filters(payload.query), **(payload.filters or {})}
     try:
-        result = answer_query(
+        result = answer_query_evaluated(
             payload.query,
-            filters,
             driver=request.app.state.driver,
             top_k=payload.top_k,
             retrieval_mode=payload.retrieval_mode,
@@ -376,24 +367,24 @@ def hybrid_query(payload: QueryRequest, request: Request):
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(
             status_code=503,
-            detail=f"Answer pipeline error: {exc}",
+            detail=f"Evaluated answer pipeline error: {exc}",
         ) from exc
 
-    citations = [
-        card.get("cardCode") or card.get("card_code")
-        for card in result.cards
-        if card.get("cardCode") or card.get("card_code")
-    ]
     return {
         "query": payload.query,
         "answer": result.answer,
         "answer_blocks": result.blocks,
-        "citations": citations,
+        "citations": result.citations,
         "cards": result.cards,
         "evidence": _compact_evidence(result.cards),
         "filters": result.filters,
         "llm_used": result.llm_used,
         "answer_type": result.answer_type,
-        "route": result.route,
+        "route": result.retrieval_mode,
         "retrieval_mode": result.retrieval_mode,
+        "response_status": result.response_status,
+        "context_count": result.context_count,
+        "context_hash": result.context_hash,
+        "retrieval_meta": result.retrieval_meta,
+        "generation_model": result.generation_model,
     }

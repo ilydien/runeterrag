@@ -13,8 +13,7 @@ apa adanya; modul ini tidak menyaring label.
 from __future__ import annotations
 
 import json
-import time
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -68,23 +67,6 @@ def validate_queries(
         if not str(query.get("query") or "").strip():
             problems.append(f"{query_id}: teks query kosong")
     return problems
-
-
-def rrf_fuse(ranked_lists: list[list[str]], *, k: int = 60) -> list[str]:
-    """Gabungkan daftar peringkat dengan Reciprocal Rank Fusion.
-
-    Duplikat di dalam satu daftar dihitung sekali agar satu retriever tidak
-    memberi bobot ganda pada kartu yang sama.
-    """
-    scores: dict[str, float] = defaultdict(float)
-    for ranked in ranked_lists:
-        seen: set[str] = set()
-        for rank, code in enumerate(ranked, start=1):
-            if not code or code in seen:
-                continue
-            seen.add(code)
-            scores[code] += 1.0 / (k + rank)
-    return [code for code, _ in sorted(scores.items(), key=lambda pair: (-pair[1], pair[0]))]
 
 
 def score_retrieved(
@@ -199,73 +181,6 @@ def append_record(path: Path, record: dict[str, Any]) -> None:
         handle.flush()
 
 
-class Retriever:
-    """Tiga mode retrieval di atas satu driver Neo4j dan satu client Qdrant."""
+from src.retrieval.evaluated import EvaluatedRetriever, rrf_fuse
 
-    def __init__(
-        self,
-        *,
-        driver: Any,
-        qdrant: Any,
-        provider: Any,
-        top_k: int = 10,
-        pool: int = 30,
-        rrf_k: int = 60,
-        strict_cypher: bool = True,
-    ) -> None:
-        self.driver = driver
-        self.qdrant = qdrant
-        self.provider = provider
-        self.top_k = int(top_k)
-        self.pool = int(pool)
-        self.rrf_k = int(rrf_k)
-        self.strict_cypher = bool(strict_cypher)
-
-    def graph_candidates(self, text: str) -> tuple[list[str], dict[str, Any]]:
-        started = time.perf_counter()
-        result = self.provider.search(self.driver, text, {}, limit=self.pool)
-        codes = [code for code in (card_code(card) for card in result.cards) if code]
-        strict_failed = bool(self.strict_cypher and result.used_fallback)
-        if strict_failed:
-            codes = []
-        meta = result.meta()
-        meta.update(
-            {
-                "strict_failed": strict_failed,
-                "candidate_count": len(codes),
-                "elapsed_ms": round((time.perf_counter() - started) * 1000, 3),
-            }
-        )
-        return codes[: self.pool], meta
-
-    def vector_candidates(self, text: str) -> list[str]:
-        from src.vector.search import vector_search
-
-        rows = vector_search(text, filters=None, top_k=self.pool, client=self.qdrant)
-        codes = [code for code in (card_code(row) for row in rows) if code]
-        return codes[: self.pool]
-
-    def run(
-        self, query: dict[str, Any]
-    ) -> tuple[dict[str, list[str]], dict[str, float], dict[str, Any]]:
-        graph, graph_meta = self.graph_candidates(str(query["query"]))
-
-        started = time.perf_counter()
-        vector = self.vector_candidates(str(query["query"]))
-        vector_ms = round((time.perf_counter() - started) * 1000, 3)
-
-        started = time.perf_counter()
-        hybrid = rrf_fuse([graph, vector], k=self.rrf_k)[: self.top_k]
-        fusion_ms = round((time.perf_counter() - started) * 1000, 3)
-
-        ranked = {
-            "vector": vector[: self.top_k],
-            "graph": graph[: self.top_k],
-            "hybrid": hybrid,
-        }
-        latency = {
-            "vector": vector_ms,
-            "graph": float(graph_meta["elapsed_ms"]),
-            "hybrid": round(float(graph_meta["elapsed_ms"]) + vector_ms + fusion_ms, 3),
-        }
-        return ranked, latency, graph_meta
+Retriever = EvaluatedRetriever
