@@ -842,9 +842,10 @@ def plot_overall_performance(
 def plot_category_performance(
     category: pd.DataFrame, path: Path | str, name: str
 ) -> None:
-    fig, axes = plt.subplots(2, 2, figsize=(13, 8))
-    offsets = {"vector": -0.18, "graph": 0.0, "hybrid": 0.18}
-    for ax, metric in zip(axes.flat, METRIC_ORDER):
+    fig, axes = plt.subplots(2, 2, figsize=(13, 9))
+    offsets = {"vector": -0.26, "graph": 0.0, "hybrid": 0.26}
+    bar_height = 0.24
+    for panel_index, (ax, metric) in enumerate(zip(axes.flat, METRIC_ORDER)):
         pivot = category.pivot(index="category", columns="mode", values=metric).reindex(
             CATEGORY_ORDER
         )
@@ -855,35 +856,36 @@ def plot_category_performance(
             and not pivot.loc[category_name].isna().any()
         ]
         y = np.arange(len(present))
-        for position, category_name in enumerate(present):
-            values = [pivot.loc[category_name, mode] for mode in MODE_ORDER]
-            ax.plot(
-                [min(values), max(values)],
-                [position, position],
-                color="#D0D0D0",
-                linewidth=1.2,
-                zorder=1,
-            )
         for mode in MODE_ORDER:
             values = [pivot.loc[category_name, mode] for category_name in present]
-            ax.scatter(
-                values,
+            bars = ax.barh(
                 y + offsets[mode],
+                values,
+                height=bar_height,
                 color=MODE_COLORS[mode],
-                s=48,
                 label=MODE_LABELS[mode],
-                zorder=2,
-                edgecolors="white",
-                linewidths=0.6,
             )
+            for bar, value in zip(bars, values):
+                ax.text(
+                    value + 0.012,
+                    bar.get_y() + bar.get_height() / 2,
+                    f"{value:.2f}",
+                    va="center",
+                    ha="left",
+                    fontsize=8,
+                )
         ax.set_yticks(y)
-        ax.set_yticklabels([CATEGORY_LABELS[c] for c in present])
-        ax.set_xlim(0, 1.05)
+        if panel_index % 2 == 0:
+            ax.set_yticklabels([CATEGORY_LABELS[c] for c in present])
+        else:
+            ax.set_yticklabels([])
+        ax.invert_yaxis()
+        ax.set_xlim(0, 1.12)
+        ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
         ax.set_xlabel(METRIC_LABELS[metric])
         ax.set_title(METRIC_LABELS[metric], loc="left")
-        ax.invert_yaxis()
     handles = [
-        plt.Line2D([], [], marker="o", linestyle="", color=MODE_COLORS[mode], label=MODE_LABELS[mode])
+        plt.Line2D([], [], marker="s", linestyle="", color=MODE_COLORS[mode], label=MODE_LABELS[mode])
         for mode in MODE_ORDER
     ]
     fig.legend(handles=handles, ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 0.95))
