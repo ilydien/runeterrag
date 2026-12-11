@@ -842,7 +842,7 @@ def plot_overall_performance(
 def plot_category_performance(
     category: pd.DataFrame, path: Path | str, name: str
 ) -> None:
-    fig, axes = plt.subplots(2, 2, figsize=(13, 9))
+    fig, axes = plt.subplots(1, 4, figsize=(20, 7.5), sharey=True)
     offsets = {"vector": -0.26, "graph": 0.0, "hybrid": 0.26}
     bar_height = 0.24
     for panel_index, (ax, metric) in enumerate(zip(axes.flat, METRIC_ORDER)):
@@ -875,15 +875,16 @@ def plot_category_performance(
                     fontsize=8,
                 )
         ax.set_yticks(y)
-        if panel_index % 2 == 0:
+        if panel_index == 0:
             ax.set_yticklabels([CATEGORY_LABELS[c] for c in present])
         else:
-            ax.set_yticklabels([])
-        ax.invert_yaxis()
+            ax.tick_params(axis="y", labelleft=False)
         ax.set_xlim(0, 1.12)
         ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
         ax.set_xlabel(METRIC_LABELS[metric])
         ax.set_title(METRIC_LABELS[metric], loc="left")
+    if len(present):
+        axes[0].set_ylim(len(present) - 0.5, -0.5)
     handles = [
         plt.Line2D([], [], marker="s", linestyle="", color=MODE_COLORS[mode], label=MODE_LABELS[mode])
         for mode in MODE_ORDER
