@@ -1,1 +1,1 @@
-"""Vector ingestion package (bagian Yuda)."""
+"""Vector ingestion package."""

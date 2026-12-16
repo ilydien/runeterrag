@@ -112,7 +112,6 @@ def check_docs() -> list[str]:
     paths = [
         ROOT / "README.md",
         ROOT / "benchmarks" / "README.md",
-        ROOT / "benchmarks" / "rag" / "README.md",
         ROOT / "notebooks" / "README.md",
     ]
     for path in paths + sorted((ROOT / "notebooks").glob("*.ipynb")):

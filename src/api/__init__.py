@@ -1,1 +1,1 @@
-"""API package (bagian Kesan)."""
+"""API package."""

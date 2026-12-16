@@ -1,1 +1,1 @@
-"""Graph ingestion package (bagian Lolo)."""
+"""Graph ingestion package."""
