@@ -1,0 +1,17 @@
+{
+  "benchmark_version": "v0.5",
+  "dataset_path": "benchmarks/queries_v0.5.jsonl",
+  "dataset_sha256": "67224ab0f9073da98dc02e965bfcb2046523374340dec9c5d1c7a39a8cb4288b",
+  "query_count": 120,
+  "git_commit": "aef4ed262e2f1a29def5eaa465213acdf33d796e",
+  "top_k": 10,
+  "pool": 30,
+  "rrf_k": 60,
+  "strict_cypher": true,
+  "graph_provider": "llm",
+  "cypher_model": "deepseek-v4.1-flash",
+  "embedding_model": "intfloat/multilingual-e5-large",
+  "records_path": "benchmarks/runs/v05/retrieval/records.jsonl",
+  "cypher_cache_path": "benchmarks/runs/v05/cypher_cache.jsonl",
+  "execution_gate": false
+}
