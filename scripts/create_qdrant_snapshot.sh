@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Buat dan unduh snapshot collection Qdrant untuk handoff.
+# Buat dan unduh snapshot collection Qdrant untuk distribusi.
 #
 # Contoh:
 #   ./scripts/create_qdrant_snapshot.sh

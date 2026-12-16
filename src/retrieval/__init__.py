@@ -1,1 +1,1 @@
-"""Hybrid retrieval package (bagian Kesan)."""
+"""Hybrid retrieval package."""

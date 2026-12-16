@@ -1,0 +1,1031 @@
+{
+  "benchmark": {
+    "version": "v0.5",
+    "dataset_path": "benchmarks/queries_v0.5.jsonl",
+    "dataset_sha256": "67224ab0f9073da98dc02e965bfcb2046523374340dec9c5d1c7a39a8cb4288b",
+    "git_commit": "123941e0a6b5904c09fb2c583394c4d9290f5b9d"
+  },
+  "configuration": {
+    "benchmark_version": "v0.5",
+    "dataset_path": "benchmarks/queries_v0.5.jsonl",
+    "dataset_sha256": "67224ab0f9073da98dc02e965bfcb2046523374340dec9c5d1c7a39a8cb4288b",
+    "query_count": 120,
+    "git_commit": "aef4ed262e2f1a29def5eaa465213acdf33d796e",
+    "top_k": 10,
+    "pool": 30,
+    "rrf_k": 60,
+    "strict_cypher": true,
+    "graph_provider": "llm",
+    "cypher_model": "deepseek-v4.1-flash",
+    "embedding_model": "intfloat/multilingual-e5-large",
+    "records_path": "benchmarks/runs/v05/retrieval/records.jsonl",
+    "cypher_cache_path": "benchmarks/runs/v05/cypher_cache.jsonl",
+    "execution_gate": false
+  },
+  "run": {
+    "completed": 120,
+    "expected": 120,
+    "pending": 0,
+    "complete": true
+  },
+  "overall": [
+    {
+      "mode": "vector",
+      "queries": 120,
+      "ndcg": 0.5595941247445942,
+      "mrr": 0.6193948412698412,
+      "precision": 0.22583333333333336,
+      "recall": 0.5515645402881053
+    },
+    {
+      "mode": "graph",
+      "queries": 120,
+      "ndcg": 0.6804723339149562,
+      "mrr": 0.6979166666666666,
+      "precision": 0.2558333333333333,
+      "recall": 0.6096859191181495
+    },
+    {
+      "mode": "hybrid",
+      "queries": 120,
+      "ndcg": 0.7479862768471938,
+      "mrr": 0.7899503968253968,
+      "precision": 0.2866666666666667,
+      "recall": 0.676108865295563
+    }
+  ],
+  "per_category": [
+    {
+      "category": "entity_lookup",
+      "mode": "vector",
+      "ndcg": 0.9459860394574093,
+      "mrr": 0.95,
+      "precision": 0.11000000000000001,
+      "recall": 0.95,
+      "queries": 20
+    },
+    {
+      "category": "entity_lookup",
+      "mode": "graph",
+      "ndcg": 0.8,
+      "mrr": 0.8,
+      "precision": 0.085,
+      "recall": 0.8,
+      "queries": 20
+    },
+    {
+      "category": "entity_lookup",
+      "mode": "hybrid",
+      "ndcg": 0.95,
+      "mrr": 0.95,
+      "precision": 0.11000000000000001,
+      "recall": 0.95,
+      "queries": 20
+    },
+    {
+      "category": "structured_filter",
+      "mode": "vector",
+      "ndcg": 0.7867034389610822,
+      "mrr": 0.885,
+      "precision": 0.5900000000000001,
+      "recall": 0.6107462097742518,
+      "queries": 20
+    },
+    {
+      "category": "structured_filter",
+      "mode": "graph",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.6950000000000001,
+      "recall": 0.7779913823648191,
+      "queries": 20
+    },
+    {
+      "category": "structured_filter",
+      "mode": "hybrid",
+      "ndcg": 0.9812516877506582,
+      "mrr": 0.975,
+      "precision": 0.6900000000000001,
+      "recall": 0.7764288823648191,
+      "queries": 20
+    },
+    {
+      "category": "relational",
+      "mode": "vector",
+      "ndcg": 0.5382397221377389,
+      "mrr": 0.4291666666666666,
+      "precision": 0.11500000000000002,
+      "recall": 0.8,
+      "queries": 20
+    },
+    {
+      "category": "relational",
+      "mode": "graph",
+      "ndcg": 0.9,
+      "mrr": 0.9,
+      "precision": 0.125,
+      "recall": 0.9,
+      "queries": 20
+    },
+    {
+      "category": "relational",
+      "mode": "hybrid",
+      "ndcg": 0.9130929753571457,
+      "mrr": 0.9,
+      "precision": 0.13,
+      "recall": 0.95,
+      "queries": 20
+    },
+    {
+      "category": "multi_hop",
+      "mode": "vector",
+      "ndcg": 0.6641586454720566,
+      "mrr": 0.6575,
+      "precision": 0.16999999999999998,
+      "recall": 0.7583333333333333,
+      "queries": 20
+    },
+    {
+      "category": "multi_hop",
+      "mode": "graph",
+      "ndcg": 0.7999638088219478,
+      "mrr": 0.85,
+      "precision": 0.16999999999999998,
+      "recall": 0.7791666666666667,
+      "queries": 20
+    },
+    {
+      "category": "multi_hop",
+      "mode": "hybrid",
+      "ndcg": 0.905455039469377,
+      "mrr": 0.9125,
+      "precision": 0.195,
+      "recall": 0.9583333333333334,
+      "queries": 20
+    },
+    {
+      "category": "semantic",
+      "mode": "vector",
+      "ndcg": 0.17004694805715026,
+      "mrr": 0.28672619047619047,
+      "precision": 0.16499999999999998,
+      "recall": 0.041677453764709035,
+      "queries": 20
+    },
+    {
+      "category": "semantic",
+      "mode": "graph",
+      "ndcg": 0.0,
+      "mrr": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "queries": 20
+    },
+    {
+      "category": "semantic",
+      "mode": "hybrid",
+      "ndcg": 0.17004694805715026,
+      "mrr": 0.28672619047619047,
+      "precision": 0.16499999999999998,
+      "recall": 0.041677453764709035,
+      "queries": 20
+    },
+    {
+      "category": "mixed",
+      "mode": "vector",
+      "ndcg": 0.25242995438212806,
+      "mrr": 0.5079761904761905,
+      "precision": 0.205,
+      "recall": 0.14863024485633775,
+      "queries": 20
+    },
+    {
+      "category": "mixed",
+      "mode": "graph",
+      "ndcg": 0.5828701946677898,
+      "mrr": 0.6375,
+      "precision": 0.45999999999999996,
+      "recall": 0.40095746567741103,
+      "queries": 20
+    },
+    {
+      "category": "mixed",
+      "mode": "hybrid",
+      "ndcg": 0.5680710104488316,
+      "mrr": 0.7154761904761905,
+      "precision": 0.43,
+      "recall": 0.38021352231051686,
+      "queries": 20
+    }
+  ],
+  "per_split": [
+    {
+      "split": "development",
+      "mode": "vector",
+      "ndcg": 0.5421033424988523,
+      "mrr": 0.6055697278911565,
+      "precision": 0.23809523809523808,
+      "recall": 0.519939031238276,
+      "queries": 84
+    },
+    {
+      "split": "development",
+      "mode": "graph",
+      "ndcg": 0.6799273489929881,
+      "mrr": 0.7013888888888888,
+      "precision": 0.2654761904761905,
+      "recall": 0.6038913070326838,
+      "queries": 84
+    },
+    {
+      "split": "development",
+      "mode": "hybrid",
+      "ndcg": 0.7318152388889935,
+      "mrr": 0.7681831065759637,
+      "precision": 0.30238095238095236,
+      "recall": 0.6589797440726559,
+      "queries": 84
+    },
+    {
+      "split": "evaluation",
+      "mode": "vector",
+      "ndcg": 0.6004059499846588,
+      "mrr": 0.6516534391534391,
+      "precision": 0.19722222222222222,
+      "recall": 0.625357394737707,
+      "queries": 36
+    },
+    {
+      "split": "evaluation",
+      "mode": "graph",
+      "ndcg": 0.6817439653995486,
+      "mrr": 0.6898148148148148,
+      "precision": 0.23333333333333334,
+      "recall": 0.6232066806509027,
+      "queries": 36
+    },
+    {
+      "split": "evaluation",
+      "mode": "hybrid",
+      "ndcg": 0.785718698749661,
+      "mrr": 0.8407407407407407,
+      "precision": 0.25,
+      "recall": 0.7160768148156796,
+      "queries": 36
+    }
+  ],
+  "complementarity": [
+    {
+      "metric": "ndcg",
+      "vector_win": 22,
+      "tie": 45,
+      "graph_win": 53,
+      "queries": 120
+    },
+    {
+      "metric": "mrr",
+      "vector_win": 21,
+      "tie": 68,
+      "graph_win": 31,
+      "queries": 120
+    },
+    {
+      "metric": "precision",
+      "vector_win": 22,
+      "tie": 66,
+      "graph_win": 32,
+      "queries": 120
+    },
+    {
+      "metric": "recall",
+      "vector_win": 22,
+      "tie": 66,
+      "graph_win": 32,
+      "queries": 120
+    }
+  ],
+  "hybrid_delta": [
+    {
+      "metric": "ndcg",
+      "degraded": 14,
+      "equal": 99,
+      "improved": 7,
+      "mean_delta": -0.01672680635126492
+    },
+    {
+      "metric": "mrr",
+      "degraded": 6,
+      "equal": 110,
+      "improved": 4,
+      "mean_delta": -0.0126984126984127
+    },
+    {
+      "metric": "precision",
+      "degraded": 8,
+      "equal": 109,
+      "improved": 3,
+      "mean_delta": -0.008333333333333333
+    },
+    {
+      "metric": "recall",
+      "degraded": 8,
+      "equal": 109,
+      "improved": 3,
+      "mean_delta": -0.005801073894482364
+    }
+  ],
+  "paired": {
+    "pairs": [
+      {
+        "pair_id": "PAIR01",
+        "semantic_id": "SEM01",
+        "semantic_query": "Kartu apa yang bisa membuat kekuatan serangan musuh menjadi nol?",
+        "mixed_id": "MIX01",
+        "mixed_query": "Dari region Freljord, kartu apa yang bisa membuat kekuatan serangan musuh menjadi nol?",
+        "hard_constraint": "{'region': 'Freljord'}",
+        "split": "development",
+        "semantic_qrels": 22,
+        "mixed_qrels": 21,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      },
+      {
+        "pair_id": "PAIR02",
+        "semantic_id": "SEM02",
+        "semantic_query": "Kartu apa yang dapat mencegah unit musuh menyerang maupun memblokir pada ronde ini?",
+        "mixed_id": "MIX02",
+        "mixed_query": "Dari region Noxus, kartu apa yang dapat mencegah unit musuh menyerang maupun memblokir pada ronde ini?",
+        "hard_constraint": "{'region': 'Noxus'}",
+        "split": "development",
+        "semantic_qrels": 73,
+        "mixed_qrels": 18,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      },
+      {
+        "pair_id": "PAIR03",
+        "semantic_id": "SEM03",
+        "semantic_query": "Kartu apa yang membantu menambah kartu di tangan dengan mengambilnya dari deck?",
+        "mixed_id": "MIX03",
+        "mixed_query": "Berupa Unit, kartu apa yang membantu menambah kartu di tangan dengan mengambilnya dari deck?",
+        "hard_constraint": "{'type': 'Unit'}",
+        "split": "development",
+        "semantic_qrels": 208,
+        "mixed_qrels": 81,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      },
+      {
+        "pair_id": "PAIR04",
+        "semantic_id": "SEM04",
+        "semantic_query": "Kartu apa yang dapat melindungi unit lain dari damage berikutnya?",
+        "mixed_id": "MIX04",
+        "mixed_query": "Dari region Demacia, kartu apa yang dapat melindungi unit lain dari damage berikutnya?",
+        "hard_constraint": "{'region': 'Demacia'}",
+        "split": "development",
+        "semantic_qrels": 20,
+        "mixed_qrels": 8,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      },
+      {
+        "pair_id": "PAIR05",
+        "semantic_id": "SEM05",
+        "semantic_query": "Kartu apa yang memungkinkan unit tambahan muncul di papan tanpa dimainkan secara langsung dari tangan?",
+        "mixed_id": "MIX05",
+        "mixed_query": "Dari region Shadow Isles, kartu apa yang memungkinkan unit tambahan muncul di papan tanpa dimainkan secara langsung dari tangan?",
+        "hard_constraint": "{'region': 'Shadow Isles'}",
+        "split": "development",
+        "semantic_qrels": 255,
+        "mixed_qrels": 52,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      },
+      {
+        "pair_id": "PAIR06",
+        "semantic_id": "SEM06",
+        "semantic_query": "Kartu apa yang dapat memulihkan Health Nexus kita?",
+        "mixed_id": "MIX06",
+        "mixed_query": "Berupa Spell, kartu apa yang dapat memulihkan Health Nexus kita?",
+        "hard_constraint": "{'type': 'Spell'}",
+        "split": "development",
+        "semantic_qrels": 93,
+        "mixed_qrels": 27,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      },
+      {
+        "pair_id": "PAIR07",
+        "semantic_id": "SEM07",
+        "semantic_query": "Kartu apa yang membantu unit lain melewati pertahanan unit biasa?",
+        "mixed_id": "MIX07",
+        "mixed_query": "Dari region Ionia, kartu apa yang membantu unit lain melewati pertahanan unit biasa?",
+        "hard_constraint": "{'region': 'Ionia'}",
+        "split": "development",
+        "semantic_qrels": 12,
+        "mixed_qrels": 3,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      },
+      {
+        "pair_id": "PAIR08",
+        "semantic_id": "SEM08",
+        "semantic_query": "Kartu apa yang bisa menyingkirkan unit lawan tanpa bergantung pada damage?",
+        "mixed_id": "MIX08",
+        "mixed_query": "Berupa Unit, kartu apa yang bisa menyingkirkan unit lawan tanpa bergantung pada damage?",
+        "hard_constraint": "{'type': 'Unit'}",
+        "split": "development",
+        "semantic_qrels": 56,
+        "mixed_qrels": 8,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      },
+      {
+        "pair_id": "PAIR09",
+        "semantic_id": "SEM09",
+        "semantic_query": "Kartu apa yang dapat memaksa unit musuh kembali ke tangan pemiliknya?",
+        "mixed_id": "MIX09",
+        "mixed_query": "Dari region Ionia, kartu apa yang dapat memaksa unit musuh kembali ke tangan pemiliknya?",
+        "hard_constraint": "{'region': 'Ionia'}",
+        "split": "development",
+        "semantic_qrels": 22,
+        "mixed_qrels": 20,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      },
+      {
+        "pair_id": "PAIR10",
+        "semantic_id": "SEM10",
+        "semantic_query": "Kartu apa yang dapat melindungi unit lain dari spell atau skill musuh berikutnya?",
+        "mixed_id": "MIX10",
+        "mixed_query": "Berupa Spell, kartu apa yang dapat melindungi unit lain dari spell atau skill musuh berikutnya?",
+        "hard_constraint": "{'type': 'Spell'}",
+        "split": "development",
+        "semantic_qrels": 27,
+        "mixed_qrels": 12,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      },
+      {
+        "pair_id": "PAIR11",
+        "semantic_id": "SEM11",
+        "semantic_query": "Kartu apa yang membantu memainkan kartu lain dengan biaya mana lebih murah?",
+        "mixed_id": "MIX11",
+        "mixed_query": "Dengan biaya maksimal 4, kartu apa yang membantu memainkan kartu lain dengan biaya mana lebih murah?",
+        "hard_constraint": "{'max_cost': 4}",
+        "split": "development",
+        "semantic_qrels": 103,
+        "mixed_qrels": 61,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      },
+      {
+        "pair_id": "PAIR12",
+        "semantic_id": "SEM12",
+        "semantic_query": "Kartu apa yang dapat menghidupkan kembali unit sekutu yang sudah mati?",
+        "mixed_id": "MIX12",
+        "mixed_query": "Berupa Spell, kartu apa yang dapat menghidupkan kembali unit sekutu yang sudah mati?",
+        "hard_constraint": "{'type': 'Spell'}",
+        "split": "development",
+        "semantic_qrels": 27,
+        "mixed_qrels": 9,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      },
+      {
+        "pair_id": "PAIR13",
+        "semantic_id": "SEM13",
+        "semantic_query": "Kartu apa yang memungkinkan serangan tambahan dalam ronde yang sama?",
+        "mixed_id": "MIX13",
+        "mixed_query": "Dari region Noxus, kartu apa yang memungkinkan serangan tambahan dalam ronde yang sama?",
+        "hard_constraint": "{'region': 'Noxus'}",
+        "split": "development",
+        "semantic_qrels": 40,
+        "mixed_qrels": 8,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      },
+      {
+        "pair_id": "PAIR14",
+        "semantic_id": "SEM14",
+        "semantic_query": "Kartu apa yang memungkinkan kita memaksa unit tertentu menjadi blocker?",
+        "mixed_id": "MIX14",
+        "mixed_query": "Dari region Bilgewater, kartu apa yang memungkinkan kita memaksa unit tertentu menjadi blocker?",
+        "hard_constraint": "{'region': 'Bilgewater'}",
+        "split": "development",
+        "semantic_qrels": 77,
+        "mixed_qrels": 10,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      },
+      {
+        "pair_id": "PAIR15",
+        "semantic_id": "SEM15",
+        "semantic_query": "Kartu apa yang dapat menonaktifkan keyword atau kemampuan unit lawan?",
+        "mixed_id": "MIX15",
+        "mixed_query": "Dari region Targon, kartu apa yang dapat menonaktifkan keyword atau kemampuan unit lawan?",
+        "hard_constraint": "{'region': 'Targon'}",
+        "split": "evaluation",
+        "semantic_qrels": 16,
+        "mixed_qrels": 5,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      },
+      {
+        "pair_id": "PAIR16",
+        "semantic_id": "SEM16",
+        "semantic_query": "Kartu apa yang memberikan keuntungan dengan mengorbankan unit sekutu?",
+        "mixed_id": "MIX16",
+        "mixed_query": "Berupa Spell, kartu apa yang memberikan keuntungan dengan mengorbankan unit sekutu?",
+        "hard_constraint": "{'type': 'Spell'}",
+        "split": "evaluation",
+        "semantic_qrels": 49,
+        "mixed_qrels": 16,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      },
+      {
+        "pair_id": "PAIR17",
+        "semantic_id": "SEM17",
+        "semantic_query": "Kartu apa yang dapat membuat salinan kartu lain di tangan?",
+        "mixed_id": "MIX17",
+        "mixed_query": "Dari region Noxus, kartu apa yang dapat membuat salinan kartu lain di tangan?",
+        "hard_constraint": "{'region': 'Noxus'}",
+        "split": "evaluation",
+        "semantic_qrels": 30,
+        "mixed_qrels": 2,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      },
+      {
+        "pair_id": "PAIR18",
+        "semantic_id": "SEM18",
+        "semantic_query": "Kartu apa yang memungkinkan kita memilih kartu baru dari beberapa pilihan untuk dimasukkan ke tangan?",
+        "mixed_id": "MIX18",
+        "mixed_query": "Dari region Piltover & Zaun, kartu apa yang memungkinkan kita memilih kartu baru dari beberapa pilihan untuk dimasukkan ke tangan?",
+        "hard_constraint": "{'region': 'Piltover & Zaun'}",
+        "split": "evaluation",
+        "semantic_qrels": 56,
+        "mixed_qrels": 3,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      },
+      {
+        "pair_id": "PAIR19",
+        "semantic_id": "SEM19",
+        "semantic_query": "Kartu apa yang memberikan keuntungan dengan membuang kartu dari tangan sendiri?",
+        "mixed_id": "MIX19",
+        "mixed_query": "Berupa Unit, kartu apa yang memberikan keuntungan dengan membuang kartu dari tangan sendiri?",
+        "hard_constraint": "{'type': 'Unit'}",
+        "split": "evaluation",
+        "semantic_qrels": 40,
+        "mixed_qrels": 15,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      },
+      {
+        "pair_id": "PAIR20",
+        "semantic_id": "SEM20",
+        "semantic_query": "Kartu apa yang dapat menggandakan penggunaan spell tanpa harus memainkan salinan spell tersebut secara manual?",
+        "mixed_id": "MIX20",
+        "mixed_query": "Dari region Ionia, kartu apa yang dapat menggandakan penggunaan spell tanpa harus memainkan salinan spell tersebut secara manual?",
+        "hard_constraint": "{'region': 'Ionia'}",
+        "split": "evaluation",
+        "semantic_qrels": 18,
+        "mixed_qrels": 1,
+        "semantic_complete": true,
+        "mixed_complete": true,
+        "complete": true
+      }
+    ],
+    "complete_pairs": 20,
+    "mean_delta": {
+      "vector_ndcg_delta": 0.08238300632497779,
+      "graph_ndcg_delta": 0.5828701946677898,
+      "hybrid_ndcg_delta": 0.39802406239168125,
+      "vector_mrr_delta": 0.22125000000000003,
+      "graph_mrr_delta": 0.6375000000000001,
+      "hybrid_mrr_delta": 0.42874999999999996,
+      "vector_precision_delta": 0.04000000000000001,
+      "graph_precision_delta": 0.45999999999999985,
+      "hybrid_precision_delta": 0.26499999999999996,
+      "vector_recall_delta": 0.10695279109162872,
+      "graph_recall_delta": 0.40095746567741103,
+      "hybrid_recall_delta": 0.33853606854580776
+    }
+  },
+  "graph_diagnostics": {
+    "status": [
+      {
+        "category": "entity_lookup",
+        "Empty result": 4,
+        "Non-empty": 16,
+        "Strict failure": 0
+      },
+      {
+        "category": "structured_filter",
+        "Empty result": 0,
+        "Non-empty": 20,
+        "Strict failure": 0
+      },
+      {
+        "category": "relational",
+        "Empty result": 2,
+        "Non-empty": 18,
+        "Strict failure": 0
+      },
+      {
+        "category": "multi_hop",
+        "Empty result": 3,
+        "Non-empty": 17,
+        "Strict failure": 0
+      },
+      {
+        "category": "semantic",
+        "Empty result": 1,
+        "Non-empty": 1,
+        "Strict failure": 18
+      },
+      {
+        "category": "mixed",
+        "Empty result": 1,
+        "Non-empty": 18,
+        "Strict failure": 1
+      }
+    ],
+    "failures": [
+      {
+        "query_id": "EL05",
+        "query": "Cari kartu bernama Yordle Contraption yang berasal dari set Beyond the Bandlewood.",
+        "category": "entity_lookup",
+        "action": "query",
+        "attempts": 1,
+        "error": "",
+        "cypher": "MATCH (c:Card) WHERE c.name = $name AND c.setRef = $setRef RETURN DISTINCT c LIMIT $limit",
+        "params": "{\"name\": \"Yordle Contraption\", \"setRef\": \"Beyond the Bandlewood\", \"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "EL10",
+        "query": "Kartu apa yang berasal dari set Worldwalker dan bernama Domination?",
+        "category": "entity_lookup",
+        "action": "query",
+        "attempts": 1,
+        "error": "",
+        "cypher": "MATCH (c:Card) WHERE c.setRef = $setRef AND c.name = $name RETURN DISTINCT c LIMIT $limit",
+        "params": "{\"setRef\": \"Worldwalker\", \"name\": \"Domination\", \"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "EL15",
+        "query": "Tunjukkan kartu bernama Warmother's Call yang berasal dari set Foundations.",
+        "category": "entity_lookup",
+        "action": "query",
+        "attempts": 2,
+        "error": "",
+        "cypher": "MATCH (c:Card) WHERE c.name = $name AND c.setRef = $set_name RETURN DISTINCT c LIMIT $limit",
+        "params": "{\"name\": \"Warmother's Call\", \"set_name\": \"Foundations\", \"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "EL20",
+        "query": "Sebutkan kartu bernama Parts Made Whole yang termasuk set The Darkin Saga.",
+        "category": "entity_lookup",
+        "action": "query",
+        "attempts": 2,
+        "error": "",
+        "cypher": "MATCH (c:Card) WHERE c.name = $cardName AND c.setRef = $setName RETURN DISTINCT c LIMIT $limit",
+        "params": "{\"cardName\": \"Parts Made Whole\", \"setName\": \"The Darkin Saga\", \"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "RL03",
+        "query": "Tampilkan varian level 2 milik Zed.",
+        "category": "relational",
+        "action": "query",
+        "attempts": 1,
+        "error": "",
+        "cypher": "MATCH (seed:Card {cardCode: $target_code})-[:ASSOCIATED_WITH {role: 'LEVELS_INTO'}]->(c:Card) RETURN DISTINCT c LIMIT $limit",
+        "params": "{\"target_code\": \"01IO018\", \"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "RL17",
+        "query": "Kartu spell apa yang menjadi target relasi ASSOCIATED_WITH dengan role SPELL dari Katarina?",
+        "category": "relational",
+        "action": "query",
+        "attempts": 1,
+        "error": "",
+        "cypher": "MATCH (seed:Card {cardCode: $target_code})-[:ASSOCIATED_WITH {role: 'SPELL'}]->(c:Card) WHERE c.type = $type RETURN DISTINCT c LIMIT $limit",
+        "params": "{\"target_code\": \"01NX043\", \"type\": \"Spell\", \"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "MH03",
+        "query": "Kartu mana yang menyebut Sion level 2?",
+        "category": "multi_hop",
+        "action": "query",
+        "attempts": 1,
+        "error": "",
+        "cypher": "MATCH (src:Card)-[:REFERENCES]->(target:Card {cardCode: $target_code}) RETURN DISTINCT src AS c LIMIT $limit",
+        "params": "{\"target_code\": \"06NX040T2\", \"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "MH07",
+        "query": "Kartu apa yang menyebut sebuah kartu yang menyebut Zephyr Sage?",
+        "category": "multi_hop",
+        "action": "query",
+        "attempts": 1,
+        "error": "",
+        "cypher": "MATCH (z:Card {name: $name})<-[:REFERENCES]-(mid:Card)<-[:REFERENCES]-(c:Card) RETURN DISTINCT c LIMIT $limit",
+        "params": "{\"name\": \"Zephyr Sage\", \"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "MH12",
+        "query": "Kartu apa saja yang punya relasi ASSOCIATED_WITH ke kartu yang menyebut Keeper of Masks?",
+        "category": "multi_hop",
+        "action": "query",
+        "attempts": 1,
+        "error": "",
+        "cypher": "MATCH (c:Card)-[:ASSOCIATED_WITH]->(t:Card)-[:REFERENCES]->(target:Card) WHERE target.name = $name RETURN DISTINCT c LIMIT $limit",
+        "params": "{\"name\": \"Keeper of Masks\", \"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "SEM01",
+        "query": "Kartu apa yang bisa membuat kekuatan serangan musuh menjadi nol?",
+        "category": "semantic",
+        "action": "fallback",
+        "attempts": 1,
+        "error": "pertanyaan efek tekstual murni (menurunkan attack musuh ke nol) tanpa batasan struktural aman; serahkan ke pencarian vektor",
+        "cypher": "",
+        "params": "{}",
+        "returned": 0
+      },
+      {
+        "query_id": "SEM02",
+        "query": "Kartu apa yang dapat mencegah unit musuh menyerang maupun memblokir pada ronde ini?",
+        "category": "semantic",
+        "action": "query",
+        "attempts": 1,
+        "error": "",
+        "cypher": "MATCH (c:Card) WHERE $keyword IN c.keywords RETURN DISTINCT c LIMIT $limit",
+        "params": "{\"keyword\": \"Stun\", \"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "SEM03",
+        "query": "Kartu apa yang membantu menambah kartu di tangan dengan mengambilnya dari deck?",
+        "category": "semantic",
+        "action": "fallback",
+        "attempts": 1,
+        "error": "Pertanyaan tentang efek menarik kartu dari deck bersifat semantik dan tidak memiliki batasan struktural yang aman di schema; serahkan ke pencarian vektor.",
+        "cypher": "",
+        "params": "{\"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "SEM04",
+        "query": "Kartu apa yang dapat melindungi unit lain dari damage berikutnya?",
+        "category": "semantic",
+        "action": "fallback",
+        "attempts": 1,
+        "error": "pertanyaan bergantung pada makna teks ability (perlindungan dari damage) tanpa batasan struktural yang aman; serahkan ke pencarian semantic/vector",
+        "cypher": "",
+        "params": "{\"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "SEM05",
+        "query": "Kartu apa yang memungkinkan unit tambahan muncul di papan tanpa dimainkan secara langsung dari tangan?",
+        "category": "semantic",
+        "action": "fallback",
+        "attempts": 1,
+        "error": "Pertanyaan tentang mekanik 'memunculkan unit tambahan ke papan tanpa dimainkan dari tangan' bersifat semantik/mekanik; tidak ada properti atau edge schema yang secara aman merepresentasikan konsep summon secara lengkap, sehingga lebih tepat diserahkan ke pencarian vektor.",
+        "cypher": "",
+        "params": "{\"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "SEM06",
+        "query": "Kartu apa yang dapat memulihkan Health Nexus kita?",
+        "category": "semantic",
+        "action": "fallback",
+        "attempts": 1,
+        "error": "Pertanyaan bergantung pada makna teks kartu (memulihkan Health Nexus) tanpa filter struktural aman; serahkan ke pencarian semantik/vector.",
+        "cypher": "",
+        "params": "{\"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "SEM07",
+        "query": "Kartu apa yang membantu unit lain melewati pertahanan unit biasa?",
+        "category": "semantic",
+        "action": "fallback",
+        "attempts": 1,
+        "error": "Pertanyaan bersifat semantik dan tidak memiliki batasan struktural yang aman (tipe, region, keyword, atau relasi tertentu); serahkan ke pencarian vektor.",
+        "cypher": "",
+        "params": "{\"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "SEM08",
+        "query": "Kartu apa yang bisa menyingkirkan unit lawan tanpa bergantung pada damage?",
+        "category": "semantic",
+        "action": "fallback",
+        "attempts": 1,
+        "error": "pertanyaan murni semantik tanpa batasan struktural yang aman; serahkan ke pencarian vektor",
+        "cypher": "",
+        "params": "{\"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "SEM09",
+        "query": "Kartu apa yang dapat memaksa unit musuh kembali ke tangan pemiliknya?",
+        "category": "semantic",
+        "action": "fallback",
+        "attempts": 1,
+        "error": "Efek 'memaksa unit musuh kembali ke tangan' tidak bisa dipetakan aman ke filter struktural atau properti tertentu; serahkan ke pencarian semantik.",
+        "cypher": "",
+        "params": "{\"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "SEM10",
+        "query": "Kartu apa yang dapat melindungi unit lain dari spell atau skill musuh berikutnya?",
+        "category": "semantic",
+        "action": "fallback",
+        "attempts": 1,
+        "error": "Efek proteksi dari spell/skill musuh berikutnya bersifat semantik dan tidak punya batasan struktural aman di schema",
+        "cypher": "",
+        "params": "{\"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "SEM11",
+        "query": "Kartu apa yang membantu memainkan kartu lain dengan biaya mana lebih murah?",
+        "category": "semantic",
+        "action": "fallback",
+        "attempts": 1,
+        "error": "pertanyaan semantik tentang efek pengurangan biaya; tidak ada batasan struktural aman (tipe/region/keyword/relasi) yang dapat dipakai tanpa mengarang, serahkan ke vector search",
+        "cypher": "",
+        "params": "{\"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "SEM12",
+        "query": "Kartu apa yang dapat menghidupkan kembali unit sekutu yang sudah mati?",
+        "category": "semantic",
+        "action": "fallback",
+        "attempts": 1,
+        "error": "Efek 'menghidupkan kembali unit sekutu yang sudah mati' bersifat semantik dan tidak memiliki batasan struktural aman yang tersedia di schema; serahkan ke pencarian vektor.",
+        "cypher": "",
+        "params": "{\"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "SEM13",
+        "query": "Kartu apa yang memungkinkan serangan tambahan dalam ronde yang sama?",
+        "category": "semantic",
+        "action": "fallback",
+        "attempts": 1,
+        "error": "Pertanyaan murni semantik tentang efek serangan tambahan; tidak ada batasan struktural aman yang dapat diverifikasi dari schema.",
+        "cypher": "",
+        "params": "{\"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "SEM15",
+        "query": "Kartu apa yang dapat menonaktifkan keyword atau kemampuan unit lawan?",
+        "category": "semantic",
+        "action": "fallback",
+        "attempts": 1,
+        "error": "Pertanyaan semantik tentang efek menonaktifkan keyword/kemampuan lawan tanpa batasan struktural aman; serahkan ke pencarian vector.",
+        "cypher": "",
+        "params": "{\"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "SEM16",
+        "query": "Kartu apa yang memberikan keuntungan dengan mengorbankan unit sekutu?",
+        "category": "semantic",
+        "action": "fallback",
+        "attempts": 1,
+        "error": "Pertanyaan murni semantik tentang efek pengorbanan unit sekutu; tidak ada batasan struktural aman untuk query Cypher.",
+        "cypher": "",
+        "params": "{\"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "SEM17",
+        "query": "Kartu apa yang dapat membuat salinan kartu lain di tangan?",
+        "category": "semantic",
+        "action": "fallback",
+        "attempts": 1,
+        "error": "Efek 'membuat salinan kartu lain di tangan' bersifat semantik; tidak ada filter struktural aman.",
+        "cypher": "",
+        "params": "{\"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "SEM18",
+        "query": "Kartu apa yang memungkinkan kita memilih kartu baru dari beberapa pilihan untuk dimasukkan ke tangan?",
+        "category": "semantic",
+        "action": "fallback",
+        "attempts": 1,
+        "error": "pertanyaan deskriptif tentang efek memilih kartu dari beberapa opsi; tidak ada batasan struktural yang aman, serahkan ke pencarian vektor",
+        "cypher": "",
+        "params": "{}",
+        "returned": 0
+      },
+      {
+        "query_id": "SEM19",
+        "query": "Kartu apa yang memberikan keuntungan dengan membuang kartu dari tangan sendiri?",
+        "category": "semantic",
+        "action": "fallback",
+        "attempts": 1,
+        "error": "pertanyaan berbasis efek teks (membuang kartu dari tangan) tanpa batasan struktural yang aman; serahkan ke pencarian vector",
+        "cypher": "",
+        "params": "{}",
+        "returned": 0
+      },
+      {
+        "query_id": "SEM20",
+        "query": "Kartu apa yang dapat menggandakan penggunaan spell tanpa harus memainkan salinan spell tersebut secara manual?",
+        "category": "semantic",
+        "action": "fallback",
+        "attempts": 1,
+        "error": "pertanyaan murni semantik tentang efek menyalin/menggandakan spell; tidak ada batasan struktural aman (tipe/region/keyword) yang bisa dipastikan, sehingga diserahkan ke pencarian vector",
+        "cypher": "",
+        "params": "{}",
+        "returned": 0
+      },
+      {
+        "query_id": "MIX08",
+        "query": "Berupa Unit, kartu apa yang bisa menyingkirkan unit lawan tanpa bergantung pada damage?",
+        "category": "mixed",
+        "action": "fallback",
+        "attempts": 1,
+        "error": "Efek 'menyingkirkan unit lawan tanpa bergantung pada damage' bersifat semantik; hanya filter tipe Unit yang aman, sehingga tidak dapat diterjemahkan ke Cypher struktural tanpa mengarang pola teks.",
+        "cypher": "",
+        "params": "{\"limit\": 30}",
+        "returned": 0
+      },
+      {
+        "query_id": "MIX18",
+        "query": "Dari region Piltover & Zaun, kartu apa yang memungkinkan kita memilih kartu baru dari beberapa pilihan untuk dimasukkan ke tangan?",
+        "category": "mixed",
+        "action": "query",
+        "attempts": 1,
+        "error": "",
+        "cypher": "MATCH (c:Card) WHERE $region IN c.regions AND ((toLower(coalesce(c.descriptionRaw, '')) CONTAINS toLower($choose) AND toLower(coalesce(c.descriptionRaw, '')) CONTAINS toLower($hand)) OR (toLower(coalesce(c.levelupDescriptionRaw, '')) CONTAINS toLower($choose) AND toLower(coalesce(c.levelupDescriptionRaw, '')) CONTAINS toLower($hand))) RETURN DISTINCT c LIMIT $limit",
+        "params": "{\"region\": \"Piltover & Zaun\", \"choose\": \"choose\", \"hand\": \"hand\", \"limit\": 30}",
+        "returned": 0
+      }
+    ]
+  },
+  "latency": [
+    {
+      "mode": "vector",
+      "median": 265.88800000000003,
+      "p95": 346.5334999999999,
+      "zero_or_missing": 0,
+      "queries": 120
+    },
+    {
+      "mode": "graph",
+      "median": 7107.121499999999,
+      "p95": 23883.68495,
+      "zero_or_missing": 0,
+      "queries": 120
+    },
+    {
+      "mode": "hybrid",
+      "median": 7461.864,
+      "p95": 24187.03975,
+      "zero_or_missing": 0,
+      "queries": 120
+    }
+  ]
+}

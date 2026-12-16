@@ -31,7 +31,7 @@ services:
       start_period: 30s
 
   qdrant:
-    # Vector DB untuk bagian Yuda
+    # Vector database
     image: qdrant/qdrant:v1.20.2
     container_name: runeterra-qdrant
     restart: unless-stopped
@@ -42,7 +42,7 @@ services:
       - qdrant_data:/qdrant/storage
 
   graph-ingest:
-    # Bagian Lolo: ekstraksi dataset latest -> Neo4j
+    # ekstraksi dataset latest -> Neo4j
     build:
       context: .
       dockerfile: Dockerfile
@@ -66,7 +66,7 @@ services:
     profiles: ["ingest"]
 
   vector-ingest:
-    # Bagian Yuda: embedding -> Qdrant
+    # embedding -> Qdrant
     build:
       context: .
       dockerfile: Dockerfile.vector
@@ -90,7 +90,7 @@ services:
     profiles: ["ingest"]
 
   api:
-    # Bagian Kesan: integrasi graph + vector + LLM.
+    # integrasi graph + vector + LLM.
     # Memakai image vector karena API memuat model embedding untuk query.
     build:
       context: .

@@ -1,64 +1,23 @@
 # Notebook eksperimen
 
-Notebook 01 dan 02 menjalankan pipeline v0.4 dengan gate eksplisit. Notebook
-lain adalah arsip atau analisis offline.
+Benchmark utama menggunakan v0.5.
 
-Urutan baca:
+| Notebook | Fungsi |
+|---|---|
+| [01_build_qrels_v2.ipynb](01_build_qrels_v2.ipynb) | Konstruksi qrels v0.5 |
+| [02_retrieval_v2.ipynb](02_retrieval_v2.ipynb) | Evaluasi vector, graph, hybrid |
+| [03_ragas_generation_v2.ipynb](03_ragas_generation_v2.ipynb) | Evaluasi generation dengan RAGAS v2 |
 
-```text
-01_build_qrels.ipynb   konstruksi dan analisis benchmark v0.4
-02_retrieval.ipynb     retrieval v0.4: vector, text-to-Cypher, hybrid RRF
-03_ragas_generation.ipynb   RAGAS legacy: faithfulness + answer relevancy
-03_ragas_generation_v2.ipynb   RAGAS v2: trace, invalid/missing diagnostics
-archive/02b_retrieval_llm.ipynb   perbandingan provider gold/regex/text-to-Cypher
-archive/02c_chart_agregat.ipynb   chart agregat metode × metrik
-lib.py                 loader, tema seaborn, kamus warna
+Output tersimpan dapat dibaca tanpa eksekusi ulang. Notebook retrieval dapat menganalisis [records final](../benchmarks/v05/artifacts/retrieval/) secara offline dengan RUN_RETRIEVAL = False; jalankan make extract untuk inspeksi detail kartu. Run baru memerlukan Neo4j, Qdrant, model embedding dan konfigurasi API. RAGAS dapat dibaca dari output notebook; eksekusi ulang membutuhkan artefak generation dan evaluasi di benchmarks/runs/v05/ragas_v2/ (tidak dilacak Git).
+
+## Environment
+
+```sh
+python -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt -r requirements-vector.txt -r requirements-notebooks.txt -r requirements-ragas.txt
+.venv/bin/python -m ipykernel install --user --name runeterrag --display-name RuneTerraG
 ```
 
-Notebook di `archive/` disimpan untuk riwayat dan tidak dijalankan oleh
-`make notebooks-run`.
+Jalankan dari root repository. Aktifkan gate konstruksi qrels, RUN_RETRIEVAL, RUN_GENERATION atau RUN_RAGAS hanya untuk mengulang tahap terkait. Eksekusi dapat menggunakan API berbayar dan mengubah artefak lokal.
 
-## Benchmark v0.5
-
-v0.5 adalah benchmark baru: 120 query, 20 per kategori, dengan qrels
-silver-standard. Workflow ada di `01_build_qrels_v2.ipynb`, output
-`benchmarks/queries_v0.5.jsonl`, dan gate LLM default `False`. Satu
-konfigurasi `RUN_FULL_BUILD` menjalankan seluruh pipeline. LLM annotation
-memakai batch 70 kartu dan concurrency terbatas 16, dengan progress bar dan
-checkpoint per batch.
-
-Notebook 02 khusus evaluasi retrieval v0.5: tiga mode (`vector`, `graph`
-text-to-Cypher, `hybrid` RRF paralel) dan empat metrik (nDCG, MRR, precision,
-recall). Gate `RUN_RETRIEVAL` default `False`. Hasil per query dan cache Cypher
-ada di `benchmarks/runs/v05/`.
-
-## Generation
-
-Eksperimen generation G1–G4 sudah dihapus. Generation runtime memakai satu API
-LLM (`API_LLM_*`) melalui `POST /query`; refusal tetap deterministik.
-Evaluasi RAGAS v2 ada di `03_ragas_generation_v2.ipynb` (v0.5): `faithfulness` dan
-`answer_relevancy`, dengan judge API `gpt-6-luna`, embedding lokal
-`intfloat/multilingual-e5-large` di GPU, trace intermediate, dan exact
-generation context. Notebook legacy tetap disimpan.
-
-## Pasang
-
-```bash
-uv pip install --python .venv/bin/python -r requirements-notebooks.txt
-.venv/bin/python -m ipykernel install --user --name runeterrag --display-name "RuneTerraG"
-```
-
-## Jalankan
-
-```bash
-for nb in 01_build_qrels_v2 02_retrieval_v2 03_ragas_generation_v2; do
-  jupyter nbconvert --to notebook --execute --inplace \
-    --ExecutePreprocessor.kernel_name=runeterrag notebooks/$nb.ipynb
-done
-```
-
-## Catatan
-
-- Grafik memakai seaborn dengan palet `colorblind` dan kamus warna di `lib.py`.
-- Jangan menimpa `benchmarks/baselines/`.
-- `archive/` tidak dijalankan otomatis.
+Notebook historis berada di archive/; bukan bagian dari workflow evaluasi v0.5. Helper analisis berada di lib.py dan retrieval_v2_helpers.py.
