@@ -58,7 +58,7 @@ def apply_style() -> None:
             "figure.titlesize": 15,
             "axes.spines.top": False,
             "axes.spines.right": False,
-            "axes.grid": True,
+            "axes.grid": False,
             "grid.color": "#E8E8E8",
             "grid.linewidth": 0.8,
         }
@@ -796,7 +796,6 @@ def plot_qrels_distribution(qrels: pd.DataFrame, path: Path | str, name: str) ->
     ax.set_ylabel("")
     ax.set_yticks(range(len(CATEGORY_ORDER)))
     ax.set_yticklabels([CATEGORY_LABELS[c] for c in CATEGORY_ORDER])
-    ax.set_title("Qrels distribution by category", fontsize=15)
     fig.tight_layout()
     save_figure(fig, path, name)
     plt.close(fig)
@@ -831,8 +830,6 @@ def plot_overall_performance(
     ax.set_xticklabels([METRIC_LABELS[metric] for metric in METRIC_ORDER])
     ax.set_ylim(0, 1.08)
     ax.set_ylabel("Score")
-    fig.suptitle("Overall retrieval performance", fontsize=15, x=0.01, ha="left")
-    ax.set_title(subtitle, fontsize=11, loc="left")
     ax.legend(ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.02))
     fig.tight_layout()
     save_figure(fig, path, name)
@@ -889,9 +886,8 @@ def plot_category_performance(
         plt.Line2D([], [], marker="s", linestyle="", color=MODE_COLORS[mode], label=MODE_LABELS[mode])
         for mode in MODE_ORDER
     ]
-    fig.legend(handles=handles, ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 0.95))
-    fig.suptitle("Performance by category", y=0.99)
-    fig.tight_layout(rect=[0, 0, 1, 0.9])
+    fig.legend(handles=handles, ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.0))
+    fig.tight_layout(rect=[0, 0, 1, 0.95])
     save_figure(fig, path, name)
     plt.close(fig)
 
@@ -932,7 +928,6 @@ def plot_split_performance(
     axes[0].set_ylabel("Score")
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 0.98))
-    fig.suptitle("Performance by split", y=1.03)
     fig.tight_layout()
     save_figure(fig, path, name)
     plt.close(fig)
@@ -974,7 +969,6 @@ def plot_score_distributions(
         ax.set_ylim(0, 1.02)
         ax.set_ylabel(METRIC_LABELS[metric])
         ax.set_title(METRIC_LABELS[metric], loc="left")
-    fig.suptitle("Score distribution by retrieval mode", y=1.01)
     fig.tight_layout()
     save_figure(fig, path, name)
     plt.close(fig)
@@ -1014,7 +1008,6 @@ def plot_vector_graph_complementarity(
     ax.set_ylabel("Graph nDCG@10")
     ax.text(0.05, 0.95, "Graph better", transform=ax.transAxes, fontsize=10, color="#8A6A00")
     ax.text(0.95, 0.05, "Vector better", transform=ax.transAxes, ha="right", fontsize=10, color="#00557F")
-    ax.set_title("Vector vs Graph per query", fontsize=15)
     fig.tight_layout()
     save_figure(fig, path, name)
     plt.close(fig)
@@ -1044,9 +1037,8 @@ def plot_complementarity_by_category(
     ax.set_yticklabels([CATEGORY_LABELS[c] for c in present])
     ax.invert_yaxis()
     ax.set_xlabel("Queries")
-    fig.suptitle("nDCG@10 win/tie/loss by category", y=0.98)
-    fig.legend(ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 0.93))
-    fig.tight_layout(rect=[0, 0, 1, 0.88])
+    fig.legend(ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.0))
+    fig.tight_layout(rect=[0, 0, 1, 0.94])
     save_figure(fig, path, name)
     plt.close(fig)
 
@@ -1088,7 +1080,6 @@ def plot_hybrid_delta(
     ax.invert_yaxis()
     ax.set_xlim(-1, 1)
     ax.set_xlabel("Hybrid nDCG@10 minus best single retriever")
-    ax.set_title("Hybrid fusion delta by category", fontsize=15)
     ax.legend(frameon=False, loc="upper right")
     fig.tight_layout()
     save_figure(fig, path, name)
@@ -1117,9 +1108,8 @@ def plot_paired_semantic_mixed(
         plt.Line2D([], [], marker="o", color=MODE_COLORS[mode], label=MODE_LABELS[mode])
         for mode in MODE_ORDER
     ]
-    fig.legend(handles=handles, ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 0.94))
-    fig.suptitle("Paired semantic vs mixed performance", y=0.99)
-    fig.tight_layout(rect=[0, 0, 1, 0.9])
+    fig.legend(handles=handles, ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.0))
+    fig.tight_layout(rect=[0, 0, 1, 0.95])
     save_figure(fig, path, name)
     plt.close(fig)
 
@@ -1155,7 +1145,6 @@ def plot_paired_heatmap(
     )
     ax.set_xlabel("")
     ax.set_ylabel("")
-    ax.set_title("Paired nDCG@10 delta", fontsize=15)
     fig.tight_layout()
     save_figure(fig, path, name)
     plt.close(fig)
@@ -1184,9 +1173,8 @@ def plot_graph_status(
     ax.set_yticklabels([CATEGORY_LABELS[c] for c in present])
     ax.invert_yaxis()
     ax.set_xlabel("Queries")
-    fig.suptitle("Graph execution status by category", y=0.98)
-    fig.legend(ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 0.93))
-    fig.tight_layout(rect=[0, 0, 1, 0.88])
+    fig.legend(ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.0))
+    fig.tight_layout(rect=[0, 0, 1, 0.94])
     save_figure(fig, path, name)
     plt.close(fig)
 
@@ -1217,9 +1205,8 @@ def plot_returned_count(
     ax.invert_yaxis()
     ax.set_xlim(0, 10.5)
     ax.set_xlabel("Mean returned cards")
-    fig.suptitle("Mean candidate count by category", y=0.98)
-    fig.legend(ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 0.93))
-    fig.tight_layout(rect=[0, 0, 1, 0.88])
+    fig.legend(ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.0))
+    fig.tight_layout(rect=[0, 0, 1, 0.94])
     save_figure(fig, path, name)
     plt.close(fig)
 
@@ -1261,7 +1248,6 @@ def plot_latency(
     ax.set_xticklabels([MODE_LABELS[m] for m in MODE_ORDER])
     ax.set_xlabel("")
     ax.set_ylabel("Latency (seconds, log scale)")
-    ax.set_title("Latency distribution by mode", fontsize=15)
     fig.tight_layout()
     save_figure(fig, path, name)
     plt.close(fig)
